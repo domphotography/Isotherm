@@ -226,12 +226,12 @@ final class IdeaScenarios {
 		log("mean x of chickens: pen with warmth at x = -10: " + f(warm) + ", pen without: " + f(plain) + "; alive " + g.server(p -> all(p, "warm").size())
 				+ "; warm pen from x = -9: " + f(g.temp(-9, Y, -5)) + ", "
 				+ f(g.temp(-7, Y, -5)) + ", " + f(g.temp(-4, Y, -5)) + ", " + f(g.temp(0, Y, -5)) + ", " + f(g.temp(8, Y, -5)) + ", other pen " + f(g.temp(0, Y, 7)));
-		g.stand(-1.5, Y + 5, 2.5, 145, 48);
 		// They keep wandering; take the picture at a moment when most are where they like it.
 		for (int i = 0; i < 60 && mean(g, "warm", e -> likes(e.level(), e.blockPosition())) < 0.8; i++) {
 			g.settle(3);
 		}
 
+		g.stand(-1.5, Y + 5, 2.5, 145, 48);
 		g.shot("mobs_warm");
 		check(g.server(p -> all(p, "warm").size()) == 8 && g.server(p -> all(p, "plain").size()) == 8, "neither the cold nor the hot wall harmed any");
 		check(comfortable > floor * 1.8, "cold chickens gather in the warm part");
