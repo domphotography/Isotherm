@@ -172,7 +172,7 @@ colder than its surroundings, for example close above ice in a warm biome, pushe
 ## Animals and other mobs
 
 ![Chickens near a warm wall](docs/images/mobs_warm.png)
-*Chickens in a cold pen gather near the wall with lava behind it.*
+*Most chickens in this cold pen have gathered near the wall with lava behind it. In our test they spent about half their time in the quarter of the pen they find comfortable.*
 
 - **Animals look for comfort.** When they are too cold they wander towards warmth, and when too hot towards somewhere cooler.
   Most like 4 to 32 °C. Polar bears, goats, foxes, wolves and sheep like it colder; camels, armadillos, parrots and striders warmer.

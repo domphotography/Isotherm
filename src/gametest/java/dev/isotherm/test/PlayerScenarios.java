@@ -329,6 +329,8 @@ final class PlayerScenarios {
 		g.context.getInput().pressKey(IsothermClient.SETTINGS_KEY);
 		g.context.waitForScreen(SettingsScreen.class);
 		g.ticks(5);
+		g.context.getInput().setCursorPos(5, 5);
+		g.ticks(5);
 		g.shot("settings");
 		g.context.clickScreenButton("gui.done");
 		g.context.getInput().pressKey(IsothermClient.OVERLAY_KEY);
