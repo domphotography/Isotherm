@@ -20,6 +20,10 @@ public class InGameTests implements FabricClientGameTest {
 		scenarios.put("glide", PlayerScenarios::glide);
 		scenarios.put("thirst", PlayerScenarios::thirst);
 		scenarios.put("menu", PlayerScenarios::menu);
+		scenarios.put("items", SystemScenarios::items);
+		scenarios.put("lake", SystemScenarios::lake);
+		scenarios.put("nether", SystemScenarios::nether);
+		scenarios.put("dedicated", null);
 		String wanted = System.getProperty("hotcoldwhat.scenario", "all");
 		if (!wanted.equals("all") && !scenarios.containsKey(wanted)) {
 			throw new IllegalArgumentException("Unknown scenario " + wanted + "; there are " + scenarios.keySet());
@@ -28,6 +32,12 @@ public class InGameTests implements FabricClientGameTest {
 		scenarios.forEach((name, scenario) -> {
 			if (wanted.equals("all") || wanted.equals(name)) {
 				Game.log("=== " + name);
+				if (name.equals("dedicated")) {
+					SystemScenarios.dedicated(context);
+					Game.log("=== " + name + " passed");
+					return;
+				}
+
 				try (Game game = new Game(context)) {
 					scenario.accept(game);
 				}

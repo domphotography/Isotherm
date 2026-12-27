@@ -60,7 +60,12 @@ final class Game implements AutoCloseable {
 	 * harness would otherwise hold the server to 20 ticks per second.
 	 */
 	void settle(double seconds) {
-		for (int left = (int) (seconds * 20); left > 0; left -= 100) {
+		this.settleExactly((int) (seconds * 20));
+		this.ticks(4);
+	}
+
+	void settleExactly(int ticks) {
+		for (int left = ticks; left > 0; left -= 100) {
 			int batch = Math.min(left, 100);
 			this.world.getServer().runOnServer(server -> {
 				try {
@@ -75,8 +80,6 @@ final class Game implements AutoCloseable {
 			});
 			this.ticks(1);
 		}
-
-		this.ticks(4);
 	}
 
 	void seconds(double seconds) {

@@ -118,7 +118,8 @@ public final class Balance {
 		this.sim = new SimParams(
 				f(s, "airMixing"), f(s, "surfaceSpread"), f(s, "convection"), f(s, "convectionFullAt"), f(s, "airStill"), f(s, "airToSolid"), f(s, "ceilingFactor"),
 				f(s, "sourceSideways"), f(s, "sourceContact"), f(s, "sourceCrust"), f(s, "openAirLoss"),
-				f(s, "shelteredLoss"), f(s, "solidLoss"), f(s, "settleDelta"), s.get("settleSteps").getAsInt(), f(s, "spreadThreshold")
+				f(s, "shelteredLoss"), f(s, "solidLoss"), f(s, "settleDelta"), s.get("settleSteps").getAsInt(),
+				f(s, "steadyDrift"), s.get("steadySteps").getAsInt(), f(s, "spreadThreshold")
 		);
 		this.rangeChunks = s.get("rangeChunks").getAsInt();
 		this.rangeSectionsVertical = s.get("rangeSectionsVertical").getAsInt();

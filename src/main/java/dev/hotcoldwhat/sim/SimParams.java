@@ -5,7 +5,7 @@ public record SimParams(
 		float airMixing, float surfaceSpread, float convection, float convectionFullAt, float airStill, float airToSolid, float ceilingFactor,
 		float sourceSideways, float sourceContact, float sourceCrust,
 		float openAirLoss, float shelteredLoss, float solidLoss,
-		float settleDelta, int settleSteps, float spreadThreshold
+		float settleDelta, int settleSteps, float steadyDrift, int steadySteps, float spreadThreshold
 ) {
 	/** Largest share of a non-air cell's heat that may cross one face per step; 6 faces must stay below 1. */
 	static final float MAX_SHARE = 0.16F;

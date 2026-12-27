@@ -8,7 +8,7 @@
     "airMixing": 0.02,          // between air blocks side by side
     "surfaceSpread": 0.12,      // the same for warm air running along a ceiling or cold air along a floor
     "convection": 0.9,          // hot air below cooler air: how briskly they trade places
-    "convectionFullAt": 0.2,    // difference at which convection runs at full strength
+    "convectionFullAt": 0.5,    // difference at which convection runs at full strength
     "airStill": 0.004,          // hot air already on top of cooler air barely mixes
     "airToSolid": 0.012,        // between air and a solid surface
     "ceilingFactor": 0.3,       // warm air clings to ceilings: only this fraction passes into the block above it
@@ -22,8 +22,10 @@
     "shelteredLoss": 0.0004,    // air under a roof
     "solidLoss": 0.0002,        // solids and water
 
-    "settleDelta": 0.004,       // a chunk section changing by less than this per step ...
+    "settleDelta": 0.005,       // a chunk section changing by less than this per step ...
     "settleSteps": 15,          // ... for this many steps goes to sleep
+    "steadyDrift": 0.5,         // turbulent plumes never settle like that; they go to sleep when no block's average ...
+    "steadySteps": 150,         // ... over this many steps differs by more than this from the average before (plus 3%)
     "spreadThreshold": 0.5,     // deviation at which heat spills into the next chunk section
     "rangeChunks": 4,           // only sections this close to a player are simulated (horizontal)
     "rangeSectionsVertical": 3, // the same, up and down

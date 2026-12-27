@@ -41,6 +41,7 @@ public final class WorldHeat implements HeatGrid.Terrain {
 	private final LongOpenHashSet scanned = new LongOpenHashSet();
 	private int ticks;
 	private int stepAge = TICKS_PER_STEP;
+	private boolean discovering;
 	private boolean unloading;
 	private @Nullable LevelChunk loadingChunk;
 	private long nanosLastTick;
@@ -258,7 +259,11 @@ public final class WorldHeat implements HeatGrid.Terrain {
 		if (this.level.tickRateManager().runsNormally()) {
 			if (this.ticks % DISCOVERY_INTERVAL == 0) {
 				this.grid.updateRanges();
-				this.discover();
+				this.discovering = true;
+			}
+
+			if (this.discovering) {
+				this.discovering = !this.discover(start + this.balance.budgetNanos / 2);
 			}
 
 			if (this.ticks % REFRESH_INTERVAL == REFRESH_INTERVAL - 1) {
@@ -283,11 +288,10 @@ public final class WorldHeat implements HeatGrid.Terrain {
 		this.nanosLastTick = System.nanoTime() - start;
 	}
 
-	/** Finds heat sources in sections that have just come into range. */
-	private void discover() {
+	/** Finds heat sources in sections that have just come into range. Returns false if time ran out before the end. */
+	private boolean discover(long deadline) {
 		int r = this.balance.rangeChunks;
 		int v = this.balance.rangeSectionsVertical;
-		int budget = 200;
 		for (ServerPlayer player : this.level.players()) {
 			SectionPos center = SectionPos.of(player);
 			for (int x = center.x() - r; x <= center.x() + r; x++) {
@@ -302,8 +306,8 @@ public final class WorldHeat implements HeatGrid.Terrain {
 							LevelChunkSection section = chunk.getSection(this.level.getSectionIndexFromSectionY(y));
 							if (!section.hasOnlyAir() && this.grid.get(x, y, z) == null && section.maybeHas(b -> this.materials.get(b).isSource())) {
 								this.activateWithSources(x, y, z);
-								if (--budget <= 0) {
-									return;
+								if (System.nanoTime() > deadline) {
+									return false;
 								}
 							}
 						}
@@ -311,6 +315,8 @@ public final class WorldHeat implements HeatGrid.Terrain {
 				}
 			}
 		}
+
+		return true;
 	}
 
 	/** Starts simulating a section unless all its sources merely match the climate, like ice in a frozen biome. */

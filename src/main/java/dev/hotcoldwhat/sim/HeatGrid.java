@@ -131,6 +131,7 @@ public final class HeatGrid {
 	public void wake(HeatSection s) {
 		s.awake = true;
 		s.quietSteps = 0;
+		s.resetWindow();
 	}
 
 	public void updateRanges() {
@@ -175,6 +176,7 @@ public final class HeatGrid {
 			HeatSection s = this.queue.get(this.queuePosition++);
 			if (s.awake) {
 				this.kernel.step(s, this.table, this.step);
+				s.steady = s.average(this.table.params().steadyDrift(), this.table.params().steadySteps());
 				s.computed = true;
 			}
 
@@ -202,6 +204,16 @@ public final class HeatGrid {
 		}
 
 		return false;
+	}
+
+	/** Whether what happens in s at face f should wake its sleeping neighbour n. */
+	private static boolean disturbs(HeatSection s, int f, HeatSection n, SimParams p) {
+		if (!n.steady) {
+			return s.faceDelta[f] > p.settleDelta() * 2;
+		}
+
+		// Fluctuation is normal there; only a lasting change or a sudden large one counts.
+		return s.windowClosed && s.faceDrift[f] || s.faceDelta[f] > 5;
 	}
 
 	private void commit() {
@@ -235,15 +247,17 @@ public final class HeatGrid {
 							this.activate(nx, ny, nz);
 						}
 					}
-				} else if (!n.awake && s.faceDelta[f] > p.settleDelta() * 2) {
+				} else if (!n.awake && disturbs(s, f, n, p)) {
 					this.wake(n);
 				}
 			}
 
-			if (s.maxDelta >= p.settleDelta()) {
-				s.quietSteps = 0;
-			} else if (++s.quietSteps >= p.settleSteps()) {
+			s.quietSteps = s.maxDelta >= p.settleDelta() ? 0 : s.quietSteps + 1;
+			boolean settled = s.quietSteps >= p.settleSteps();
+			if (settled || s.steady) {
 				s.awake = false;
+				s.resetWindow();
+				s.steady = !settled;
 				if (!s.hasSources && s.maxAbs < p.spreadThreshold() * 0.5F && !this.fed(s, p.spreadThreshold())) {
 					this.remove(s);
 				}

@@ -195,6 +195,27 @@ class HeatRulesTest {
 	}
 
 	@Test
+	void lavaLakeSettles() {
+		Box box = new Box();
+		box.skyFrom = 1;
+		for (int x = -24; x <= 24; x++) {
+			for (int z = -24; z <= 24; z++) {
+				box.set(x, 0, z, Math.abs(x) < 16 && Math.abs(z) < 16 ? Box.LAVA : Box.STONE);
+			}
+		}
+
+		box.start();
+		for (int i = 0; i < 4; i++) {
+			box.run(60);
+			show("lake after minutes, sections, awake", i + 1, box.grid.sections().size(), box.grid.awakeCount());
+		}
+
+		// The rock below keeps warming for much longer, but the air has reached its steady turbulence.
+		assertTrue(box.grid.awakeCount() < box.grid.sections().size() * 0.85);
+		assertTrue(box.grid.sections().stream().filter(s -> s.y >= 2 && s.isAwake()).count() <= 4);
+	}
+
+	@Test
 	void stepSpeed() {
 		Box box = new Box();
 		for (int x = -40; x <= 40; x++) {
