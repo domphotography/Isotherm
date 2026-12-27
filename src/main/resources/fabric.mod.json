@@ -4,7 +4,7 @@
 	"version": "${version}",
 	"name": "Isotherm",
 	"description": "Every block, air included, has a temperature. Heat conducts, rises, burns, freezes, glows, melts and lifts.",
-	"license": "All-Rights-Reserved",
+	"license": "MIT",
 	"environment": "*",
 	"depends": {
 		"fabricloader": ">=0.20.1",

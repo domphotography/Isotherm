@@ -62,6 +62,8 @@ A row of copper blocks carries heat. It weakens along the way, so a pipe is usef
 
 That hut is far too hot, by the way. Use a longer pipe, or leave a hole in the roof.
 
+**Careful:** as in the unmodded game, open lava can set nearby wood on fire. Build with stone around it, or cover the lava.
+
 ### Glowing rock and metal
 
 ![A glowing copper chain at night](docs/images/glow_chain.png)

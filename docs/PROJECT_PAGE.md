@@ -1,8 +1,6 @@
-<!-- Summary (short field on the page):
+<!-- Summary:
 Every block and every bit of air has a temperature. Build heat pipes, warm your house, dress for the climate and soar on hot air.
 -->
-
-**Every block in the world has a temperature, and so has the air between them.** Heat creeps through metal, rises through the room, gathers under the ceiling and leaks out of the hole in your roof. Once you know how it behaves, you can put it to work.
 
 ## What you can do with it
 
@@ -27,6 +25,4 @@ Every block and every bit of air has a temperature. Build heat pipes, warm your 
 - Heat is simulated near players only, within a time limit per tick, so that the game stays smooth.
 - It has not been tested together with other temperature or thirst mods; running two at once is not recommended.
 
-## How it was made
-
-The code, textures, icon and texts of this mod were created with generative AI (Claude) at the direction of the author.
+<small>Notice: Some of the code, textures, icon and texts of this mod were created with generative AI (Claude) at the direction of the author.</small>

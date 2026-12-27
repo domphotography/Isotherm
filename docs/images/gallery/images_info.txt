@@ -1,0 +1,39 @@
+File: 01_heat_pipe_overlay.png
+Title: Build a heat pipe
+Description: Copper carries heat from a pool of lava into a hut in the snow. The numbers show the temperature of every block and of the air.
+Order: 1
+
+File: 02_room.png
+Title: Hot air rises
+Description: Shortly after lighting a campfire: warm air climbs and spreads under the ceiling while the floor is still cool.
+Order: 2
+
+File: 03_glow_fresh_obsidian.png
+Title: Hot rock and metal glow
+Description: Obsidian that was lava a moment ago glows bright orange, next to a copper chain that fades to dull red as it gets cooler.
+Order: 3
+
+File: 04_freezing.png
+Title: Survive the cold
+Description: Frozen solid on the frozen peaks at night. Warm clothes, shelter and a fire keep you alive.
+Order: 4
+
+File: 05_thermal.png
+Title: Soar on hot air
+Description: Rising hot air over a lava lake lifts a player gliding with an elytra.
+Order: 5
+
+File: 06_thermometers.png
+Title: Three thermometers
+Description: A mercury and a digital thermometer on the wall, and an infrared thermometer in the hand.
+Order: 6
+
+File: 07_thaw_after.png
+Title: Fire thaws snow
+Description: A campfire has melted a bare patch into the snow. The rest of the snow stays.
+Order: 7
+
+File: 08_mobs_warm.png
+Title: Animals look for warmth
+Description: In a cold pen, chickens gather towards the wall that is heated by lava behind it.
+Order: 8

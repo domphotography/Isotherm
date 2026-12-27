@@ -87,3 +87,7 @@ loom {
 		}
 	}
 }
+
+jar {
+	from('LICENSE')
+}

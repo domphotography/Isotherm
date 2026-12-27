@@ -19,6 +19,8 @@ final class GuideScenarios {
 
 	/** A hut in the snow warmed by a copper pipe that ends in lava outside, next to the same hut without one. */
 	static void pipe(Game g) {
+		// Lava sets wooden walls on fire at random, which has nothing to do with this test.
+		g.command("gamerule fire_spread_radius_around_player 0");
 		g.biome("frozen_peaks");
 		g.command("gamemode creative @p");
 		for (int x : new int[]{0, 9}) {
@@ -41,7 +43,8 @@ final class GuideScenarios {
 					+ f(g.temp(7, Y + 1, 10)) + ", copper in the hut " + f(g.temp(1, Y, 2)) + " to " + f(g.temp(5, Y, 2)));
 		}
 
-		check(g.layer(1, 5, Y + 1, 1, 5) > g.layer(10, 14, Y + 1, 1, 5) + 15, "the pipe warms the hut");
+		check(g.server(p -> BlockPos.betweenClosedStream(0, Y, 0, 6, Y + 3, 0).noneMatch(b -> p.level().getBlockState(b).isAir())), "the back wall is whole");
+		check(g.layer(1, 5, Y + 1, 1, 5) > 45, "the pipe warms the hut");
 		g.shot("heat_pipe");
 		g.stand(-1.5, Y, 6.5, 170, 25);
 		g.overlay(true, 6);
