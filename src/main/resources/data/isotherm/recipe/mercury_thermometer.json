@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glass_pane",
+    "C": [
+      "minecraft:cinnabar",
+      "minecraft:redstone"
+    ],
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "G",
+    "C",
+    "S"
+  ],
+  "result": {
+    "id": "isotherm:mercury_thermometer"
+  }
+}

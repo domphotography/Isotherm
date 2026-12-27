@@ -2,7 +2,7 @@
 """Rewrites the biome table in GUIDE.md from the balance file, so that the two always agree. Run from the project root."""
 import re
 
-text = open("src/main/resources/hotcoldwhat-balance.json5").read()
+text = open("src/main/resources/isotherm-balance.json5").read()
 name = lambda s: s.replace("_", " ").capitalize()
 num = lambda s: ("%g" % float(s)).replace("-", "−")
 rows = re.findall(r'"minecraft:(\w+)": \[([-\d.]+), ([-\d.]+), ([-\d.]+)\]', text)

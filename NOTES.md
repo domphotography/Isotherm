@@ -4,7 +4,7 @@ Run Gradle through `./dev.sh <task>`: it uses the project-local JDK 25 in `.tool
 
 | What | How |
 |---|---|
-| Build the jar | `./dev.sh build` -> `build/libs/hotcoldwhat-1.0.0.jar` |
+| Build the jar | `./dev.sh build` -> `build/libs/isotherm-1.0.0.jar` |
 | Unit tests of the heat rules | `./dev.sh test` |
 | In-game tests | `./ingame.sh room chain ...` (two games at a time; logs in `build/logs`, pictures in `build/screenshots`) |
 | All scenarios | room chain thermometers saving freeze shelter glide sink thirst menu biomes borders seasons glow glass items pipe recipes soar dedicated; run `lake` and `nether` alone, they measure performance |
@@ -17,7 +17,7 @@ Run Gradle through `./dev.sh <task>`: it uses the project-local JDK 25 in `.tool
 - `world/WorldHeat`: one per level; the only entry point. Discovery, block changes, saving, glow, melting. `world/Ambient`: biomes, day, weather, depth. `world/Seasons`: calendar.
 - Heat is saved with chunks as a Fabric data attachment (`ChunkHeat`) that refers to the live sections.
 - `player/PlayerClimate`: cold, burns, thirst, updraft; feeds vanilla `ticksFrozen`. Clients are told results only (`net/Payloads`).
-- All numbers: `src/main/resources/hotcoldwhat-balance.json5` (copied to `config/`).
+- All numbers: `src/main/resources/isotherm-balance.json5` (copied to `config/`).
 
 ## Status
 All requested features are done and tested in game (26.4; `thermometers` and `glide` also on 26.4.1).

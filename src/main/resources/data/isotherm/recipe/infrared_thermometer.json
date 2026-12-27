@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "A": "minecraft:amethyst_shard",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "CCA",
+    " RC"
+  ],
+  "result": {
+    "id": "isotherm:infrared_thermometer"
+  }
+}

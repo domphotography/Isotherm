@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "isotherm:block/mercury_thermometer"
+    },
+    "facing=east": {
+      "model": "isotherm:block/mercury_thermometer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "isotherm:block/mercury_thermometer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "isotherm:block/mercury_thermometer",
+      "y": 270
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# Hot Cold What: player's guide
+# Isotherm: player's guide
 
 Every block in the world, air included, has a temperature. Heat creeps through metal, rises through air, gathers under
 ceilings and leaks out of holes in the roof. It can freeze you, burn you, parch you, or carry you into the sky.
@@ -11,7 +11,7 @@ You need **Minecraft Java 26.4** and Java 25 (the Minecraft launcher brings its 
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer for Minecraft 26.4.
 2. Put these two files into the `mods` folder of your Minecraft folder:
-   - `hotcoldwhat-1.0.0.jar` (from this project's `build/libs` folder)
+   - `isotherm-1.0.0.jar` (from this project's `build/libs` folder)
    - [Fabric API](https://modrinth.com/mod/fabric-api) for 26.4
 3. Start the game with the Fabric profile.
 
@@ -301,11 +301,11 @@ fluids, but not air.
 - **Season length**: 1 to 90 days. Your place in the current season is kept when you change it.
 - The line below shows the current season.
 
-The same rules exist as commands, for example `/gamerule hotcoldwhat:season_length 12` (up to 1000 days).
+The same rules exist as commands, for example `/gamerule isotherm:season_length 12` (up to 1000 days).
 
 ### Changing the numbers
 
-Every temperature, material and damage value is in one text file with explanations: `config/hotcoldwhat-balance.json5`, created
+Every temperature, material and damage value is in one text file with explanations: `config/isotherm-balance.json5`, created
 the first time you open a world. Edit it and run `/reload`. Delete it to get the original values back. On a server, the
 server's file counts.
 

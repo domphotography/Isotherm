@@ -1,6 +1,6 @@
 {
   "values": [
-    "hotcoldwhat:hot_block",
-    "hotcoldwhat:dehydration"
+    "isotherm:hot_block",
+    "isotherm:dehydration"
   ]
 }

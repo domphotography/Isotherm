@@ -2,7 +2,7 @@
 """Draws the mod's small pixel-art textures and writes its models, recipes and other data files. Run from the project root."""
 import json, os, struct, zlib
 
-A = "src/main/resources/assets/hotcoldwhat/"
+A = "src/main/resources/assets/isotherm/"
 D = "src/main/resources/data/"
 
 def png(path, rows):
@@ -84,86 +84,86 @@ def box(a, b, tex="#0", faces="north south east west up down", uv=None):
 front = lambda x0, y0, x1, y1: {"north": [x0, y0, x1, y1]}
 write(A + "models/block/mercury_thermometer.json", {
     "ambientocclusion": False,
-    "textures": {"0": "hotcoldwhat:block/mercury_thermometer", "particle": "hotcoldwhat:block/mercury_thermometer", "m": "hotcoldwhat:block/mercury"},
+    "textures": {"0": "isotherm:block/mercury_thermometer", "particle": "isotherm:block/mercury_thermometer", "m": "isotherm:block/mercury"},
     "elements": [
         box([5, 1, 15], [11, 15, 16], uv={"north": [5, 1, 11, 15], "south": [0, 0, 4, 4], "east": [0, 1, 1, 15], "west": [0, 1, 1, 15], "up": [0, 0, 6, 1], "down": [0, 0, 6, 1]}),
         box([7, 2, 14.25], [9, 4, 15], "#m", "north east west up down")]})
 write(A + "models/block/digital_thermometer.json", {
     "ambientocclusion": False,
-    "textures": {"0": "hotcoldwhat:block/digital_thermometer", "particle": "hotcoldwhat:block/digital_thermometer"},
+    "textures": {"0": "isotherm:block/digital_thermometer", "particle": "isotherm:block/digital_thermometer"},
     "elements": [box([2, 5, 14], [14, 11, 16], uv={"north": [2, 5, 14, 11], "south": [2, 0, 14, 5], "east": [0, 0, 2, 5], "west": [0, 0, 2, 5], "up": [2, 0, 14, 2], "down": [2, 0, 14, 2]})]})
 for name in ("mercury_thermometer", "digital_thermometer"):
     write(A + f"blockstates/{name}.json", {"variants": {
-        f"facing={d}": {"model": f"hotcoldwhat:block/{name}", **({"y": r} if r else {})} for d, r in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
-    write(D + f"hotcoldwhat/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{
-        "condition": {"type": "minecraft:survives_explosion"}, "entries": [{"type": "minecraft:item", "name": f"hotcoldwhat:{name}"}], "rolls": 1}]})
+        f"facing={d}": {"model": f"isotherm:block/{name}", **({"y": r} if r else {})} for d, r in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
+    write(D + f"isotherm/loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{
+        "condition": {"type": "minecraft:survives_explosion"}, "entries": [{"type": "minecraft:item", "name": f"isotherm:{name}"}], "rolls": 1}]})
 for name in ("mercury_thermometer", "digital_thermometer", "infrared_thermometer"):
     parent = "minecraft:item/handheld" if name.startswith("infrared") else "minecraft:item/generated"
-    write(A + f"models/item/{name}.json", {"parent": parent, "textures": {"layer0": f"hotcoldwhat:item/{name}"}})
-    write(A + f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"hotcoldwhat:item/{name}"}})
+    write(A + f"models/item/{name}.json", {"parent": parent, "textures": {"layer0": f"isotherm:item/{name}"}})
+    write(A + f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"isotherm:item/{name}"}})
 
 # --- Recipes, each unlocked in the recipe book by its characteristic ingredient.
 def recipe(name, pattern, key, unlock):
-    write(D + f"hotcoldwhat/recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "equipment", "key": key, "pattern": pattern,
-                                                  "result": {"id": f"hotcoldwhat:{name}"}})
-    write(D + f"hotcoldwhat/advancement/recipes/{name}.json", {
+    write(D + f"isotherm/recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "equipment", "key": key, "pattern": pattern,
+                                                  "result": {"id": f"isotherm:{name}"}})
+    write(D + f"isotherm/advancement/recipes/{name}.json", {
         "parent": "minecraft:recipes/root",
         "criteria": {"has_item": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": unlock}]}},
-                     "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipes": f"hotcoldwhat:{name}"}}},
-        "requirements": [["has_the_recipe", "has_item"]], "rewards": {"recipes": [f"hotcoldwhat:{name}"]}})
+                     "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipes": f"isotherm:{name}"}}},
+        "requirements": [["has_the_recipe", "has_item"]], "rewards": {"recipes": [f"isotherm:{name}"]}})
 recipe("mercury_thermometer", ["G", "C", "S"], {"G": "minecraft:glass_pane", "C": ["minecraft:cinnabar", "minecraft:redstone"], "S": "minecraft:stick"}, "minecraft:glass_pane")
 recipe("digital_thermometer", ["III", "RGQ", "III"], {"I": "minecraft:iron_nugget", "R": "minecraft:redstone", "G": "minecraft:glass_pane", "Q": "minecraft:quartz"}, "minecraft:quartz")
 recipe("infrared_thermometer", ["CCA", " RC"], {"C": "minecraft:copper_ingot", "A": "minecraft:amethyst_shard", "R": "minecraft:redstone"}, "minecraft:amethyst_shard")
 
 # --- Damage types
-write(D + "hotcoldwhat/damage_type/hot_block.json", {"effects": "burning", "exhaustion": 0.1, "message_id": "hotcoldwhat.hot_block", "scaling": "never"})
-write(D + "hotcoldwhat/damage_type/dehydration.json", {"exhaustion": 0.0, "message_id": "hotcoldwhat.dehydration", "scaling": "never"})
-write(D + "minecraft/tags/damage_type/is_fire.json", {"values": ["hotcoldwhat:hot_block"]})
-write(D + "minecraft/tags/damage_type/bypasses_armor.json", {"values": ["hotcoldwhat:hot_block", "hotcoldwhat:dehydration"]})
-write(D + "minecraft/tags/damage_type/no_knockback.json", {"values": ["hotcoldwhat:hot_block", "hotcoldwhat:dehydration"]})
+write(D + "isotherm/damage_type/hot_block.json", {"effects": "burning", "exhaustion": 0.1, "message_id": "isotherm.hot_block", "scaling": "never"})
+write(D + "isotherm/damage_type/dehydration.json", {"exhaustion": 0.0, "message_id": "isotherm.dehydration", "scaling": "never"})
+write(D + "minecraft/tags/damage_type/is_fire.json", {"values": ["isotherm:hot_block"]})
+write(D + "minecraft/tags/damage_type/bypasses_armor.json", {"values": ["isotherm:hot_block", "isotherm:dehydration"]})
+write(D + "minecraft/tags/damage_type/no_knockback.json", {"values": ["isotherm:hot_block", "isotherm:dehydration"]})
 
 write(A + "lang/en_us.json", {
-    "block.hotcoldwhat.mercury_thermometer": "Mercury Thermometer",
-    "block.hotcoldwhat.digital_thermometer": "Digital Thermometer",
-    "item.hotcoldwhat.infrared_thermometer": "Infrared Thermometer",
-    "hotcoldwhat.infrared.out_of_range": "Out of range",
-    "death.attack.hotcoldwhat.hot_block": "%1$s stood on something far too hot",
-    "death.attack.hotcoldwhat.hot_block.player": "%1$s stood on something far too hot while fighting %2$s",
-    "death.attack.hotcoldwhat.dehydration": "%1$s died of thirst",
-    "death.attack.hotcoldwhat.dehydration.player": "%1$s died of thirst while fighting %2$s",
-    "gamerule.hotcoldwhat.thirst": "Hot Cold What: thirst",
-    "gamerule.hotcoldwhat.temperature_damage": "Hot Cold What: temperature damage",
-    "gamerule.hotcoldwhat.thermals": "Hot Cold What: thermals",
-    "gamerule.hotcoldwhat.seasons": "Hot Cold What: seasons",
-    "gamerule.hotcoldwhat.season_length": "Hot Cold What: days per season",
-    "hotcoldwhat.season.0": "Spring",
-    "hotcoldwhat.season.1": "Summer",
-    "hotcoldwhat.season.2": "Autumn",
-    "hotcoldwhat.season.3": "Winter",
-    "hotcoldwhat.settings.season.now": "It is %s, day %s of %s",
-    "hotcoldwhat.settings.season.off": "Seasons are off",
-    "hotcoldwhat.settings.seasons": "Seasons",
-    "hotcoldwhat.settings.seasons.tooltip": "Summers are warmer and winters colder. Only the temperature changes, not the look of the world.",
-    "hotcoldwhat.settings.season_length": "Season length",
-    "hotcoldwhat.settings.season_length.value": "%s days",
-    "hotcoldwhat.settings.season_length.tooltip": "In-game days per season. A change keeps your place in the current season.",
-    "key.category.hotcoldwhat.keys": "Hot Cold What",
-    "key.hotcoldwhat.settings": "Open settings",
-    "key.hotcoldwhat.overlay": "Show or hide block temperatures",
-    "hotcoldwhat.settings.open": "Hot Cold What...",
-    "hotcoldwhat.settings.title": "Hot Cold What",
-    "hotcoldwhat.settings.display": "Display (only for you)",
-    "hotcoldwhat.settings.world": "World rules (for everyone)",
-    "hotcoldwhat.settings.overlay": "Block temperatures",
-    "hotcoldwhat.settings.overlay.tooltip": "Writes the temperature on every nearby block and into the air.",
-    "hotcoldwhat.settings.radius": "Distance",
-    "hotcoldwhat.settings.radius.value": "%s blocks",
-    "hotcoldwhat.settings.radius.tooltip": "How far around you block temperatures are shown.",
-    "hotcoldwhat.settings.unit": "Unit",
-    "hotcoldwhat.settings.thirst": "Thirst",
-    "hotcoldwhat.settings.thirst.tooltip": "You need to drink, more so in the heat.",
-    "hotcoldwhat.settings.damage": "Temperature damage",
-    "hotcoldwhat.settings.damage.tooltip": "Cold air freezes you and hot blocks burn you.",
-    "hotcoldwhat.settings.thermals": "Thermals",
-    "hotcoldwhat.settings.thermals.tooltip": "Rising hot air lifts gliders and sinking cold air pushes them down.",
-    "hotcoldwhat.settings.locked.tooltip": "Only the world's owner or an operator can change this."})
+    "block.isotherm.mercury_thermometer": "Mercury Thermometer",
+    "block.isotherm.digital_thermometer": "Digital Thermometer",
+    "item.isotherm.infrared_thermometer": "Infrared Thermometer",
+    "isotherm.infrared.out_of_range": "Out of range",
+    "death.attack.isotherm.hot_block": "%1$s stood on something far too hot",
+    "death.attack.isotherm.hot_block.player": "%1$s stood on something far too hot while fighting %2$s",
+    "death.attack.isotherm.dehydration": "%1$s died of thirst",
+    "death.attack.isotherm.dehydration.player": "%1$s died of thirst while fighting %2$s",
+    "gamerule.isotherm.thirst": "Isotherm: thirst",
+    "gamerule.isotherm.temperature_damage": "Isotherm: temperature damage",
+    "gamerule.isotherm.thermals": "Isotherm: thermals",
+    "gamerule.isotherm.seasons": "Isotherm: seasons",
+    "gamerule.isotherm.season_length": "Isotherm: days per season",
+    "isotherm.season.0": "Spring",
+    "isotherm.season.1": "Summer",
+    "isotherm.season.2": "Autumn",
+    "isotherm.season.3": "Winter",
+    "isotherm.settings.season.now": "It is %s, day %s of %s",
+    "isotherm.settings.season.off": "Seasons are off",
+    "isotherm.settings.seasons": "Seasons",
+    "isotherm.settings.seasons.tooltip": "Summers are warmer and winters colder. Only the temperature changes, not the look of the world.",
+    "isotherm.settings.season_length": "Season length",
+    "isotherm.settings.season_length.value": "%s days",
+    "isotherm.settings.season_length.tooltip": "In-game days per season. A change keeps your place in the current season.",
+    "key.category.isotherm.keys": "Isotherm",
+    "key.isotherm.settings": "Open settings",
+    "key.isotherm.overlay": "Show or hide block temperatures",
+    "isotherm.settings.open": "Isotherm...",
+    "isotherm.settings.title": "Isotherm",
+    "isotherm.settings.display": "Display (only for you)",
+    "isotherm.settings.world": "World rules (for everyone)",
+    "isotherm.settings.overlay": "Block temperatures",
+    "isotherm.settings.overlay.tooltip": "Writes the temperature on every nearby block and into the air.",
+    "isotherm.settings.radius": "Distance",
+    "isotherm.settings.radius.value": "%s blocks",
+    "isotherm.settings.radius.tooltip": "How far around you block temperatures are shown.",
+    "isotherm.settings.unit": "Unit",
+    "isotherm.settings.thirst": "Thirst",
+    "isotherm.settings.thirst.tooltip": "You need to drink, more so in the heat.",
+    "isotherm.settings.damage": "Temperature damage",
+    "isotherm.settings.damage.tooltip": "Cold air freezes you and hot blocks burn you.",
+    "isotherm.settings.thermals": "Thermals",
+    "isotherm.settings.thermals.tooltip": "Rising hot air lifts gliders and sinking cold air pushes them down.",
+    "isotherm.settings.locked.tooltip": "Only the world's owner or an operator can change this."})

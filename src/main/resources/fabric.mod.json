@@ -1,8 +1,8 @@
 {
 	"schemaVersion": 1,
-	"id": "hotcoldwhat",
+	"id": "isotherm",
 	"version": "${version}",
-	"name": "Hot Cold What",
+	"name": "Isotherm",
 	"description": "Every block, air included, has a temperature. Heat conducts, rises, burns, freezes and lifts.",
 	"license": "All-Rights-Reserved",
 	"environment": "*",
@@ -14,13 +14,13 @@
 	},
 	"entrypoints": {
 		"main": [
-			"dev.hotcoldwhat.HotColdWhat"
+			"dev.isotherm.Isotherm"
 		],
 		"client": [
-			"dev.hotcoldwhat.client.HotColdWhatClient"
+			"dev.isotherm.client.IsothermClient"
 		]
 	},
 	"mixins": [
-		"hotcoldwhat.mixins.json"
+		"isotherm.mixins.json"
 	]
 }

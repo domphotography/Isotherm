@@ -1,9 +1,9 @@
 {
 	"schemaVersion": 1,
-	"id": "hotcoldwhat-test",
+	"id": "isotherm-test",
 	"version": "1.0.0",
-	"name": "Hot Cold What tests",
+	"name": "Isotherm tests",
 	"environment": "*",
-	"entrypoints": {"fabric-client-gametest": ["dev.hotcoldwhat.test.InGameTests"]},
-	"depends": {"hotcoldwhat": "*"}
+	"entrypoints": {"fabric-client-gametest": ["dev.isotherm.test.InGameTests"]},
+	"depends": {"isotherm": "*"}
 }

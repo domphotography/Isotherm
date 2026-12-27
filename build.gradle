@@ -14,7 +14,7 @@ loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"hotcoldwhat" {
+		"isotherm" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
@@ -70,7 +70,7 @@ def scenario = providers.gradleProperty('scenario').getOrElse('all')
 fabricApi {
 	configureTests {
 		createSourceSet = true
-		modId = "hotcoldwhat-test"
+		modId = "isotherm-test"
 		enableGameTests = false
 		enableClientGameTests = true
 		eula = true
@@ -80,8 +80,8 @@ fabricApi {
 loom {
 	runs {
 		named('clientGameTest') {
-			systemProperties.put('hotcoldwhat.scenario', scenario)
-			systemProperties.put('hotcoldwhat.shots', file('build/screenshots').absolutePath)
+			systemProperties.put('isotherm.scenario', scenario)
+			systemProperties.put('isotherm.shots', file('build/screenshots').absolutePath)
 			vmArg '-Xmx3G'
 			runDir "build/run/gametest-$scenario"
 		}

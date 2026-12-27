@@ -1,0 +1,230 @@
+// Every number that shapes Isotherm lives here.
+// The game copies this file to config/isotherm-balance.json5 on first start. Edit that copy, then run /reload.
+// Delete a line to get its default back; delete the file to get all defaults back.
+// Temperatures are in degrees Celsius. A "step" is one step of the heat simulation: 4 game ticks, or 0.2 seconds.
+{
+  "simulation": {
+    // Shares of a temperature difference that even out per step. Safe upper limits are enforced (0.12, or 1 for convection).
+    "airMixing": 0.02,          // between air blocks side by side
+    "surfaceSpread": 0.12,      // the same for warm air running along a ceiling or cold air along a floor
+    "convection": 0.9,          // hot air below cooler air: how briskly they trade places
+    "convectionFullAt": 0.5,    // difference at which convection runs at full strength
+    "airStill": 0.004,          // hot air already on top of cooler air barely mixes
+    "airToSolid": 0.012,        // between air and a solid surface
+    "ceilingFactor": 0.3,       // warm air clings to ceilings: only this fraction passes into the block above it
+
+    "sourceSideways": 0.12,     // fires and other sources warm the air beside them by this fraction of the air above
+    "sourceContact": 3.0,       // solids touching a source take up heat this many times better than air
+    "sourceCrust": 3.0,         // ... but poor conductors are shielded by this many times their own resistance
+
+    // Share of the deviation from ambient that is lost to the surroundings per step.
+    "openAirLoss": 0.03,        // air with nothing above it
+    "shelteredLoss": 0.0004,    // air under a roof
+    "solidLoss": 0.0002,        // solids and water
+
+    "settleDelta": 0.005,       // a chunk section changing by less than this per step ...
+    "settleSteps": 15,          // ... for this many steps goes to sleep
+    "steadyDrift": 0.5,         // turbulent plumes never settle like that; they go to sleep when no block's average ...
+    "steadySteps": 150,         // ... over this many steps differs by more than this from the average before (plus 3%)
+    "spreadThreshold": 0.5,     // deviation at which heat spills into the next chunk section
+    "rangeChunks": 4,           // only sections this close to a player are simulated (horizontal)
+    "rangeSectionsVertical": 3, // the same, up and down
+    "budgetMillisPerTick": 3.0  // time limit; beyond it the heat slows down instead of the game
+  },
+
+  "ambient": {
+    // Every biome: [warmest hour of the day, coldest hour of the night, seasonal swing up and down]
+    "biomes": {
+      "minecraft:plains": [19, 10, 10],
+      "minecraft:sunflower_plains": [21, 12, 10],
+      "minecraft:meadow": [14, 5, 10],
+      "minecraft:cherry_grove": [15.5, 7.5, 10],
+      "minecraft:mushroom_fields": [16.5, 13, 4],
+      "minecraft:forest": [18, 11.5, 9.5],
+      "minecraft:flower_forest": [19.5, 12.5, 9.5],
+      "minecraft:birch_forest": [17, 10.5, 10],
+      "minecraft:old_growth_birch_forest": [16, 11, 9.5],
+      "minecraft:dappled_forest": [17.5, 10, 11],
+      "minecraft:dark_forest": [15, 11.5, 8],
+      "minecraft:pale_garden": [11, 7, 8],
+      "minecraft:taiga": [9, 2, 12],
+      "minecraft:old_growth_pine_taiga": [10, 4, 11],
+      "minecraft:old_growth_spruce_taiga": [8, 2.5, 11],
+      "minecraft:snowy_taiga": [-9, -16, 12],
+      "minecraft:swamp": [22, 16.5, 6],
+      "minecraft:mangrove_swamp": [27, 22, 4],
+      "minecraft:jungle": [29, 24, 2],
+      "minecraft:sparse_jungle": [30, 22.5, 2.5],
+      "minecraft:bamboo_jungle": [28, 23, 2],
+      "minecraft:savanna": [31, 17, 4],
+      "minecraft:savanna_plateau": [29.5, 14, 4.5],
+      "minecraft:windswept_savanna": [28.5, 12, 5],
+      "minecraft:desert": [40, 9, 4],
+      "minecraft:badlands": [37, 13, 4.5],
+      "minecraft:eroded_badlands": [38.5, 11, 4.5],
+      "minecraft:wooded_badlands": [33, 13.5, 5],
+      "minecraft:windswept_hills": [7.5, 1, 10],
+      "minecraft:windswept_gravelly_hills": [7, -0.5, 10],
+      "minecraft:windswept_forest": [8.5, 1.5, 10],
+      "minecraft:stony_shore": [11.5, 6, 8],
+      "minecraft:stony_peaks": [12, -1, 9],
+      "minecraft:grove": [-7, -14, 10],
+      "minecraft:snowy_slopes": [-12, -20, 9],
+      "minecraft:jagged_peaks": [-18, -27, 8],
+      "minecraft:frozen_peaks": [-22, -30, 8],
+      "minecraft:snowy_plains": [-5, -14, 11],
+      "minecraft:ice_spikes": [-14, -23, 9],
+      "minecraft:snowy_beach": [-2, -7, 9],
+      "minecraft:frozen_river": [-4, -10, 10],
+      "minecraft:river": [14.5, 9.5, 8],
+      "minecraft:beach": [23, 16, 7],
+      "minecraft:warm_ocean": [26, 23.5, 3],
+      "minecraft:lukewarm_ocean": [22.5, 20, 4],
+      "minecraft:deep_lukewarm_ocean": [21.5, 19, 4],
+      "minecraft:ocean": [16.8, 14, 5],
+      "minecraft:deep_ocean": [15.8, 13.2, 5],
+      "minecraft:cold_ocean": [6, 3, 5],
+      "minecraft:deep_cold_ocean": [5, 2.2, 5],
+      "minecraft:frozen_ocean": [-6, -11, 8],
+      "minecraft:deep_frozen_ocean": [-8, -13, 8],
+      "minecraft:the_void": [13, 13, 0]
+    },
+    // Biomes without sky: one temperature, day and night, all year
+    "constantBiomes": {
+      "minecraft:dripstone_caves": 13.5,
+      "minecraft:lush_caves": 20.5,
+      "minecraft:deep_dark": 4.5,
+      "minecraft:sulfur_caves": 32,
+      "minecraft:ice_caves": -11,
+      "minecraft:nether_wastes": 42,
+      "minecraft:crimson_forest": 45,
+      "minecraft:warped_forest": 36,
+      "minecraft:soul_sand_valley": 25,
+      "minecraft:basalt_deltas": 50,
+      "minecraft:the_end": 8.2,
+      "minecraft:end_highlands": 6.5,
+      "minecraft:end_midlands": 7.2,
+      "minecraft:end_barrens": 5.2,
+      "minecraft:small_end_islands": 4
+    },
+    // Biomes from other mods: Minecraft's own number (first) to degrees by day (second)
+    "biomeCurve": [[-0.7, -22], [0.0, -5], [0.15, 0], [0.3, 9], [0.5, 14], [0.8, 19], [0.95, 28], [1.2, 30], [2.0, 38]],
+    "otherNightDrop": 8.0,
+    "otherSeasonSwing": 8.0,
+    "rainDrop": 4.0,
+    "thunderDrop": 6.0,
+    "heightFrom": 90,           // above this height it gets colder ...
+    "heightDropPerBlock": 0.08,
+    "caveFrom": 8,              // blocks below the surface where the weather starts to fade ...
+    "caveFull": 24,             // ... and where it no longer matters
+    "caveTemperature": 12.0,    // deep underground, unless the cave has a biome of its own
+    "deepWarmingFrom": 0,       // below this height the rock gets warmer
+    "deepWarmingPerBlock": 0.3,
+    "caveBiomeShare": 0.25      // how far ordinary caves lean towards the average of the biome above
+  },
+
+  // First match wins. "#" is a block tag, "*" matches any text.
+  // conductivity: copper = 0.5. capacity: heat needed per degree, air = 1.
+  "materials": [
+    {"blocks": ["*copper_ore", "raw_copper_block", "copper_torch", "copper_wall_torch", "raw_iron_block", "*iron_ore", "raw_gold_block", "*gold_ore"], "conductivity": 0.02, "capacity": 3.0},
+    {"blocks": ["*copper*", "lightning_rod", "*_lightning_rod"], "conductivity": 0.5, "capacity": 2.5},
+    {"blocks": ["gold_block"], "conductivity": 0.4, "capacity": 2.2},
+    {"blocks": ["iron_*", "netherite_block", "anvil", "chipped_anvil", "damaged_anvil", "heavy_core", "hopper", "cauldron", "*_cauldron", "bell"], "conductivity": 0.12, "capacity": 3.0},
+    {"blocks": ["diamond_block"], "conductivity": 0.6, "capacity": 2.0},
+    {"blocks": ["#minecraft:wool", "#minecraft:wool_slabs", "#minecraft:wool_stairs", "#minecraft:wool_carpets", "#minecraft:beds", "hay_block", "sponge", "moss_block", "pale_moss_block"], "conductivity": 0.0012, "capacity": 1.0},
+    {"blocks": ["#minecraft:leaves"], "conductivity": 0.002, "capacity": 1.0},
+    {"blocks": ["*glass*"], "conductivity": 0.012, "capacity": 1.6},
+    {"blocks": ["obsidian", "crying_obsidian", "*deepslate*", "*basalt*", "*blackstone*"], "conductivity": 0.02, "capacity": 3.0},
+    {"blocks": ["netherrack", "soul_sand", "soul_soil", "*nylium", "*nether_brick*"], "conductivity": 0.008, "capacity": 2.0},
+    {"blocks": ["*mud*", "clay"], "conductivity": 0.01, "capacity": 3.0},
+    {"blocks": ["#minecraft:mineable/axe"], "conductivity": 0.004, "capacity": 1.6},
+    {"blocks": ["#minecraft:mineable/shovel"], "conductivity": 0.008, "capacity": 2.0},
+    {"blocks": ["#minecraft:mineable/hoe"], "conductivity": 0.003, "capacity": 1.0},
+    {"blocks": ["*"], "conductivity": 0.016, "capacity": 2.6}
+  ],
+  "water": {"conductivity": 0.06, "capacity": 5.0},
+
+  // Blocks held at a fixed temperature. "lit" sources only work while burning.
+  // power: how strongly they heat what they touch (at most 0.12 for air).
+  // Cold sources never warm anything: where the climate is colder than they are, they simply match it.
+  "sources": [
+    {"blocks": ["furnace", "blast_furnace", "smoker"], "lit": true, "temperature": 260, "power": 0.02},
+    {"blocks": ["campfire"], "lit": true, "temperature": 600, "power": 0.02},
+    {"blocks": ["soul_campfire"], "lit": true, "temperature": 450, "power": 0.02},
+    {"blocks": ["fire"], "temperature": 700, "power": 0.02},
+    {"blocks": ["soul_fire"], "temperature": 550, "power": 0.02},
+    {"blocks": ["lava", "lava_cauldron"], "temperature": 1100, "power": 0.05},
+    {"blocks": ["magma_block"], "temperature": 240, "power": 0.008},
+    {"blocks": ["torch", "wall_torch", "copper_torch", "copper_wall_torch", "soul_torch", "soul_wall_torch"], "temperature": 200, "power": 0.0012},
+    {"blocks": ["lantern", "soul_lantern", "*copper_lantern", "jack_o_lantern"], "temperature": 60, "power": 0.0015},
+    {"blocks": ["*candle", "*candle_cake"], "lit": true, "temperature": 120, "power": 0.0008},
+    {"blocks": ["snow", "snow_block", "snow_brick*"], "temperature": -1, "power": 0.02, "cold": true},
+    {"blocks": ["powder_snow", "powder_snow_cauldron"], "temperature": -8, "power": 0.03, "cold": true},
+    {"blocks": ["ice", "frosted_ice", "brittle_ice"], "temperature": -4, "power": 0.03, "cold": true},
+    {"blocks": ["*packed_ice*"], "temperature": -12, "power": 0.04, "cold": true},
+    {"blocks": ["blue_ice", "ice_crystal"], "temperature": -25, "power": 0.05, "cold": true}
+  ],
+
+  // Exposed rock and metal glows from dull red (from) to bright orange (full).
+  "glow": {
+    "blocks": ["#minecraft:mineable/pickaxe"],
+    "from": 170,
+    "full": 900
+  },
+
+  // Blocks that change after being hot for long enough. Time above the temperature adds up, faster the hotter it is
+  // (twice as fast at "twiceAsFastPer" degrees more), and is slowly forgotten when the block is cooler.
+  "melting": [
+    {"blocks": ["sand", "red_sand"], "to": "glass", "temperature": 180, "seconds": 60, "twiceAsFastPer": 100}
+  ],
+
+  "cold": {
+    "freezeBelow": 0.0,         // felt temperature at which you start to freeze
+    "secondsAtMinus10": 90,     // time until you are frozen solid at -10 (twice as cold is twice as fast).
+                                // From then on you lose half a heart every 2 seconds, as in powder snow
+    "fastestSeconds": 15,
+    "wetPenalty": 10.0,         // being wet makes it feel this much colder
+    "windPenalty": 3.0,         // and so does standing under the open sky
+    "insulation": {             // degrees of cold each worn piece keeps out
+      "*leather_*": 6.0, "*netherite_*": 3.0, "*iron_*": 2.0, "*diamond_*": 2.0, "*copper_*": 1.5, "*golden_*": 1.5, "*chainmail_*": 1.0, "turtle_helmet": 2.0, "*": 0.0
+    }
+  },
+
+  "burn": {
+    "hurtsFrom": 55.0,          // skin temperature at which standing on a block hurts
+    "degreesPerDamage": 150.0,  // one more point of damage for every so many degrees above that
+    "maxDamage": 3.0,
+    "ticksBetween": 10,
+    "bootsProtection": 10.0,    // any boots raise the threshold this much, and leather boots ...
+    "leatherBootsProtection": 30.0,
+    "contactConductivity": 0.012 // poor conductors burn less: feel = c / (c + this), with c the conductivity
+  },
+
+  "thirst": {
+    "minutesPerBar": 25.0,      // time to empty a full bar at rest in mild weather
+    "sprintFactor": 2.0,
+    "comfortableUpTo": 24.0,    // above this felt temperature you dry out faster ...
+    "degreesPerExtraRate": 8.0, // ... by the normal rate again for every so many degrees
+    "maxHeatFactor": 8.0,
+    "noSprintAt": 6,            // thirst points (of 20) at which you can no longer sprint
+    "weakAt": 3,                // slowness, mining fatigue and no natural healing
+    "damageEverySeconds": 4,    // when empty; stops at half a heart except on Hard, like hunger
+    "waterBlockDrink": 2,       // sneak and use an empty hand on water
+    "drinks": {
+      "potion": 8, "milk_bucket": 10, "honey_bottle": 3, "melon_slice": 2, "apple": 1, "sweet_berries": 1, "glow_berries": 1,
+      "beetroot_soup": 5, "mushroom_stew": 4, "suspicious_stew": 4, "rabbit_stew": 4, "ice_ball": 1
+    }
+  },
+
+  "thermals": {
+    "updraftPerDegree": 0.01,   // speed of rising air in blocks per tick for each degree above ambient
+    "maxUpdraft": 0.7,
+    "maxDowndraft": 0.4,
+    "grip": 0.12,               // how quickly a glider picks up the speed of the air
+    // First guess for air above lava that has not been simulated yet, so thermals are there when you arrive.
+    "plumeAtLava": 130.0,
+    "plumeHeight": 12.0
+  },
+
+  "infraredRange": 48.0
+}
