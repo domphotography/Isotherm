@@ -25,4 +25,4 @@ Every block and every bit of air has a temperature. Build heat pipes, warm your 
 - Heat is simulated near players only, within a time limit per tick, so that the game stays smooth.
 - It has not been tested together with other temperature or thirst mods; running two at once is not recommended.
 
-The idea and design direction are mine. The code, textures, icon and texts were created with generative AI (Claude).
+<small>Notice: Some of the code, textures, icon and texts of this mod were created with generative AI (Claude) at the direction of the author.</small>
