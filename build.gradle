@@ -63,3 +63,27 @@ test {
 		showStandardStreams = true
 	}
 }
+
+// In-game tests: ./dev.sh runClientGameTest -Pscenario=heat (see src/gametest for the names; several may run at once)
+def scenario = providers.gradleProperty('scenario').getOrElse('all')
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "hotcoldwhat-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+loom {
+	runs {
+		named('clientGameTest') {
+			systemProperties.put('hotcoldwhat.scenario', scenario)
+			systemProperties.put('hotcoldwhat.shots', file('build/screenshots').absolutePath)
+			vmArg '-Xmx3G'
+			runDir "build/run/gametest-$scenario"
+		}
+	}
+}

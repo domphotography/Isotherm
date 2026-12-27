@@ -93,6 +93,11 @@ public final class PlayerClimate {
 		player.setAttached(THIRST, Math.clamp(value, 0, MAX_THIRST));
 	}
 
+	/** So dry that it weakens. */
+	public static boolean isParched(ServerPlayer player) {
+		return ModRules.on(player.level(), ModRules.THIRST) && thirst(player) <= Balance.get().thirst.weakAt();
+	}
+
 	private void tick(ServerPlayer player, ServerLevel level) {
 		int time = player.tickCount;
 		if (time % SAMPLE_INTERVAL == 0) {

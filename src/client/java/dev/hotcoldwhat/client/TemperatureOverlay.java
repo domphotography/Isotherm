@@ -8,12 +8,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Writes the temperature on every nearby block and into every nearby air space. */
 public final class TemperatureOverlay {
+	/** Labels on blocks are larger than those in the air, which are also see-through. */
 	private static final float SOLID_SCALE = 0.3F;
 	private static final float AIR_SCALE = 0.2F;
 	private static Payloads.@Nullable Overlay data;
@@ -79,13 +81,13 @@ public final class TemperatureOverlay {
 			BlockState state = level.getBlockState(pos);
 			Vec3 middle = Vec3.atCenterOf(pos);
 			if (state.getShape(level, pos).isEmpty() && state.getFluidState().isEmpty()) {
-				if (middle.distanceToSqr(eye) > 1.5) {
-					label(t, middle, AIR_SCALE);
+				if (middle.distanceToSqr(eye) > 4) {
+					label(t, middle, AIR_SCALE, 0xA0);
 				}
 			} else {
 				Vec3 spot = visibleSpot(level, pos, state, middle, eye);
 				if (spot != null) {
-					label(t, spot, SOLID_SCALE);
+					label(t, spot, SOLID_SCALE, 0xFF);
 				}
 			}
 		}
@@ -108,11 +110,11 @@ public final class TemperatureOverlay {
 			}
 		}
 
-		return best == null ? null : middle.add(best.getStepX() * 0.56, best.getStepY() * 0.56, best.getStepZ() * 0.56);
+		return best == null ? null : middle.add(best.getStepX() * 0.56, best.getStepY() * (best == Direction.UP ? 0.68 : 0.62), best.getStepZ() * 0.56);
 	}
 
-	private static void label(float celsius, Vec3 at, float scale) {
+	private static void label(float celsius, Vec3 at, float scale, int alpha) {
 		String text = Integer.toString(Math.round(ClientSettings.inUnit(celsius))) + "°";
-		Gizmos.billboardText(text, at, TextGizmo.Style.forColorAndCentered(ClientSettings.color(celsius)).withScale(scale));
+		Gizmos.billboardText(text, at, TextGizmo.Style.forColorAndCentered(ARGB.color(alpha, ClientSettings.color(celsius))).withScale(scale));
 	}
 }

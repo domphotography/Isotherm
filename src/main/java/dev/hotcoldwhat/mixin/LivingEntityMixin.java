@@ -35,4 +35,10 @@ abstract class LivingEntityMixin {
 
 		return movement;
 	}
+
+	/** The parched do not heal by themselves, or a full stomach would cancel out dehydration. */
+	@ModifyReturnValue(method = "canHealNaturally", at = @At("RETURN"))
+	private boolean hotcoldwhat$noHealingWhenParched(boolean can) {
+		return can && !((Object) this instanceof ServerPlayer player && PlayerClimate.isParched(player));
+	}
 }

@@ -1,0 +1,39 @@
+package dev.hotcoldwhat.test;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+
+/** Runs the scenario named by -Pscenario, or all of them, in the real game. */
+public class InGameTests implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		Map<String, Consumer<Game>> scenarios = new LinkedHashMap<>();
+		scenarios.put("room", HeatScenarios::room);
+		scenarios.put("chain", HeatScenarios::chain);
+		scenarios.put("thermometers", HeatScenarios::thermometers);
+		scenarios.put("saving", HeatScenarios::saving);
+		scenarios.put("freeze", PlayerScenarios::freeze);
+		scenarios.put("shelter", PlayerScenarios::shelter);
+		scenarios.put("glide", PlayerScenarios::glide);
+		scenarios.put("thirst", PlayerScenarios::thirst);
+		scenarios.put("menu", PlayerScenarios::menu);
+		String wanted = System.getProperty("hotcoldwhat.scenario", "all");
+		if (!wanted.equals("all") && !scenarios.containsKey(wanted)) {
+			throw new IllegalArgumentException("Unknown scenario " + wanted + "; there are " + scenarios.keySet());
+		}
+
+		scenarios.forEach((name, scenario) -> {
+			if (wanted.equals("all") || wanted.equals(name)) {
+				Game.log("=== " + name);
+				try (Game game = new Game(context)) {
+					scenario.accept(game);
+				}
+
+				Game.log("=== " + name + " passed");
+			}
+		});
+	}
+}

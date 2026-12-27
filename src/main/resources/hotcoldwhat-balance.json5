@@ -100,9 +100,9 @@
 
   "cold": {
     "freezeBelow": 0.0,         // felt temperature at which you start to freeze
-    "secondsAtMinus10": 60,     // time until you are frozen solid at -10 (twice as cold is twice as fast).
+    "secondsAtMinus10": 90,     // time until you are frozen solid at -10 (twice as cold is twice as fast).
                                 // From then on you lose half a heart every 2 seconds, as in powder snow
-    "fastestSeconds": 12,
+    "fastestSeconds": 15,
     "wetPenalty": 10.0,         // being wet makes it feel this much colder
     "windPenalty": 3.0,         // and so does standing under the open sky
     "insulation": {             // degrees of cold each worn piece keeps out
@@ -112,8 +112,8 @@
 
   "burn": {
     "hurtsFrom": 55.0,          // skin temperature at which standing on a block hurts
-    "degreesPerDamage": 110.0,  // one more point of damage for every so many degrees above that
-    "maxDamage": 5.0,
+    "degreesPerDamage": 150.0,  // one more point of damage for every so many degrees above that
+    "maxDamage": 3.0,
     "ticksBetween": 10,
     "bootsProtection": 10.0,    // any boots raise the threshold this much, and leather boots ...
     "leatherBootsProtection": 30.0,
@@ -127,7 +127,7 @@
     "degreesPerExtraRate": 8.0, // ... by the normal rate again for every so many degrees
     "maxHeatFactor": 8.0,
     "noSprintAt": 6,            // thirst points (of 20) at which you can no longer sprint
-    "weakAt": 3,                // slowness and mining fatigue
+    "weakAt": 3,                // slowness, mining fatigue and no natural healing
     "damageEverySeconds": 4,    // when empty; stops at half a heart except on Hard, like hunger
     "waterBlockDrink": 2,       // sneak and use an empty hand on water
     "drinks": {
@@ -137,7 +137,7 @@
   },
 
   "thermals": {
-    "updraftPerDegree": 0.008,  // speed of rising air in blocks per tick for each degree above ambient
+    "updraftPerDegree": 0.01,   // speed of rising air in blocks per tick for each degree above ambient
     "maxUpdraft": 0.7,
     "maxDowndraft": 0.4,
     "grip": 0.12,               // how quickly a glider picks up the speed of the air

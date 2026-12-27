@@ -105,7 +105,7 @@ def recipe(name, pattern, key, unlock):
     write(D + f"hotcoldwhat/advancement/recipes/{name}.json", {
         "parent": "minecraft:recipes/root",
         "criteria": {"has_item": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": unlock}]}},
-                     "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": f"hotcoldwhat:{name}"}}},
+                     "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipes": f"hotcoldwhat:{name}"}}},
         "requirements": [["has_the_recipe", "has_item"]], "rewards": {"recipes": [f"hotcoldwhat:{name}"]}})
 recipe("mercury_thermometer", ["G", "C", "S"], {"G": "minecraft:glass_pane", "C": ["minecraft:cinnabar", "minecraft:redstone"], "S": "minecraft:stick"}, "minecraft:glass_pane")
 recipe("digital_thermometer", ["III", "RGQ", "III"], {"I": "minecraft:iron_nugget", "R": "minecraft:redstone", "G": "minecraft:glass_pane", "Q": "minecraft:quartz"}, "minecraft:quartz")

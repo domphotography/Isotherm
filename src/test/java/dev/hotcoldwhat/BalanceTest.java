@@ -22,7 +22,7 @@ class BalanceTest {
 	void colderFreezesFaster() {
 		Balance.Cold cold = Balance.defaults().cold;
 		assertEquals(0, cold.freezeRate(5));
-		assertEquals(140F / (60 * 20), cold.freezeRate(-10), 1e-5);
+		assertEquals(140F / (90 * 20), cold.freezeRate(-10), 1e-5);
 		assertTrue(cold.freezeRate(-30) > cold.freezeRate(-10));
 	}
 
