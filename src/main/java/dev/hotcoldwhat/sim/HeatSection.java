@@ -59,6 +59,10 @@ public final class HeatSection {
 		return this.awake && this.inRange;
 	}
 
+	public boolean isInRange() {
+		return this.inRange;
+	}
+
 	public float maxAbs() {
 		float max = 0;
 		for (int i = 0; i < VOLUME; i++) {

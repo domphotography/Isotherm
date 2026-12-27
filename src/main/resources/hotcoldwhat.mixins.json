@@ -1,0 +1,8 @@
+{
+	"required": true,
+	"package": "dev.hotcoldwhat.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": ["ItemStackMixin", "LevelChunkMixin", "LivingEntityMixin", "PlayerMixin"],
+	"injectors": {"defaultRequire": 1},
+	"overwrites": {"requireAnnotations": true}
+}

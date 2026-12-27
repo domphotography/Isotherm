@@ -68,7 +68,7 @@ public final class Balance {
 	}
 
 	public record Cold(
-			float freezeBelow, float secondsAtMinus10, float fastestSeconds, float damage, float wetPenalty, float windPenalty, Map<String, Float> insulation
+			float freezeBelow, float secondsAtMinus10, float fastestSeconds, float wetPenalty, float windPenalty, Map<String, Float> insulation
 	) {
 		/** Ticks of vanilla freezing (140 = frozen solid) gained per game tick. */
 		public float freezeRate(float felt) {
@@ -152,7 +152,7 @@ public final class Balance {
 
 		JsonObject c = root.getAsJsonObject("cold");
 		this.cold = new Cold(
-				f(c, "freezeBelow"), f(c, "secondsAtMinus10"), f(c, "fastestSeconds"), f(c, "damage"), f(c, "wetPenalty"), f(c, "windPenalty"), map(c, "insulation")
+				f(c, "freezeBelow"), f(c, "secondsAtMinus10"), f(c, "fastestSeconds"), f(c, "wetPenalty"), f(c, "windPenalty"), map(c, "insulation")
 		);
 		JsonObject b = root.getAsJsonObject("burn");
 		this.burn = new Burn(

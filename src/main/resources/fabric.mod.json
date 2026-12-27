@@ -11,5 +11,16 @@
 		"minecraft": "~26.4",
 		"java": ">=25",
 		"fabric-api": "*"
-	}
+	},
+	"entrypoints": {
+		"main": [
+			"dev.hotcoldwhat.HotColdWhat"
+		],
+		"client": [
+			"dev.hotcoldwhat.client.HotColdWhatClient"
+		]
+	},
+	"mixins": [
+		"hotcoldwhat.mixins.json"
+	]
 }
