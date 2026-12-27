@@ -1,0 +1,9 @@
+.tools/
+.gradle/
+.gradle-home/
+build/
+run/
+bin/
+.idea/
+*.class
+.DS_Store

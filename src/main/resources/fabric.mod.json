@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "hotcoldwhat",
+	"version": "${version}",
+	"name": "Hot Cold What",
+	"description": "Every block, air included, has a temperature. Heat conducts, rises, burns, freezes and lifts.",
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
