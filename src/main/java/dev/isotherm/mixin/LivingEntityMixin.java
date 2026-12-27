@@ -3,14 +3,19 @@ package dev.isotherm.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.isotherm.mob.MobClimate;
 import dev.isotherm.player.ClientStatus;
 import dev.isotherm.player.PlayerClimate;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
@@ -19,6 +24,17 @@ abstract class LivingEntityMixin {
 	private void isotherm$thaw(LivingEntity self, int ticks, Operation<Void> original) {
 		if (!(self instanceof ServerPlayer player && PlayerClimate.of(player).isFreezing())) {
 			original.call(self, ticks);
+		}
+	}
+
+	@Unique
+	private int isotherm$hotChecks;
+
+	@Inject(method = "aiStep", at = @At("TAIL"))
+	private void isotherm$mobClimate(CallbackInfo ci) {
+		LivingEntity self = (LivingEntity) (Object) this;
+		if (self.level() instanceof ServerLevel level && !(self instanceof Player)) {
+			this.isotherm$hotChecks = MobClimate.tick(self, level, this.isotherm$hotChecks);
 		}
 	}
 

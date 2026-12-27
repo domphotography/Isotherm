@@ -26,6 +26,10 @@ public class InGameTests implements FabricClientGameTest {
 		scenarios.put("seasons", ClimateScenarios::seasons);
 		scenarios.put("glow", GlowScenarios::glow);
 		scenarios.put("glass", GlowScenarios::glass);
+		scenarios.put("redstone", IdeaScenarios::redstone);
+		scenarios.put("thaw", IdeaScenarios::thaw);
+		scenarios.put("mobs", IdeaScenarios::mobs);
+		scenarios.put("linen", IdeaScenarios::linen);
 		scenarios.put("items", SystemScenarios::items);
 		scenarios.put("lake", SystemScenarios::lake);
 		scenarios.put("nether", SystemScenarios::nether);

@@ -1,5 +1,6 @@
 package dev.isotherm.block;
 
+import dev.isotherm.Balance;
 import dev.isotherm.world.WorldHeat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
@@ -12,9 +13,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 
 public class ThermometerBlockEntity extends BlockEntity {
 	private float temperature = Float.NaN;
+	private int strength;
+	/** Temperature from which a digital thermometer gives a signal, or null if it has not been set. */
+	private @Nullable Integer setPoint;
 	/** Client: the column follows the reading smoothly. */
 	private float shown = Float.NaN;
 	private float shownBefore = Float.NaN;
@@ -28,6 +33,45 @@ public class ThermometerBlockEntity extends BlockEntity {
 		return this.temperature;
 	}
 
+	public int strength() {
+		return this.strength;
+	}
+
+	public @Nullable Integer setPoint() {
+		return this.setPoint;
+	}
+
+	/** The first press sets the thermostat to the present temperature. */
+	void adjust(int degrees) {
+		if (this.setPoint == null) {
+			this.setPoint = Float.isNaN(this.temperature) ? 20 : Math.round(this.temperature);
+		} else {
+			this.setPoint = Math.clamp(this.setPoint + degrees, -60, 1200);
+		}
+
+		this.setChanged();
+		this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_CLIENTS);
+		this.updateSignals();
+	}
+
+	private void updateSignals() {
+		Balance.Redstone rules = Balance.get().redstone;
+		int now = rules.strength(this.temperature);
+		if (now != this.strength) {
+			this.strength = now;
+			this.level.updateNeighbourForOutputSignal(this.worldPosition, this.getBlockState().getBlock());
+		}
+
+		BlockState state = this.getBlockState();
+		boolean on = state.getValue(ThermometerBlock.POWERED);
+		boolean wanted = this.setPoint != null && this.temperature >= this.setPoint - (on ? rules.thermostatMargin() : 0);
+		if (on != wanted) {
+			BlockState changed = state.setValue(ThermometerBlock.POWERED, wanted);
+			this.level.setBlock(this.worldPosition, changed, Block.UPDATE_ALL);
+			ThermometerBlock.updateNeighbours(changed, this.level, this.worldPosition);
+		}
+	}
+
 	public float shown(float partialTicks) {
 		return this.shownBefore + (this.shown - this.shownBefore) * partialTicks;
 	}
@@ -39,6 +83,7 @@ public class ThermometerBlockEntity extends BlockEntity {
 				thermometer.temperature = now;
 				thermometer.setChanged();
 				level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+				thermometer.updateSignals();
 			}
 		}
 	}
@@ -56,6 +101,8 @@ public class ThermometerBlockEntity extends BlockEntity {
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		this.temperature = input.getFloatOr("temperature", Float.NaN);
+		this.strength = Balance.get().redstone.strength(this.temperature);
+		this.setPoint = input.getInt("set_point").orElse(null);
 	}
 
 	@Override
@@ -63,6 +110,10 @@ public class ThermometerBlockEntity extends BlockEntity {
 		super.saveAdditional(output);
 		if (!Float.isNaN(this.temperature)) {
 			output.putFloat("temperature", this.temperature);
+		}
+
+		if (this.setPoint != null) {
+			output.putInt("set_point", this.setPoint);
 		}
 	}
 

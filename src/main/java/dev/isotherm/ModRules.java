@@ -15,8 +15,10 @@ public final class ModRules {
 	/** In in-game days. */
 	public static final GameRule<Integer> SEASON_LENGTH = GameRuleBuilder.forInteger(8).range(1, 1000).category(GameRuleCategory.PLAYER)
 			.buildAndRegister(Isotherm.id("season_length"));
+	/** Ice and snow thaw, sand turns to glass. */
+	public static final GameRule<Boolean> MELTING = rule("melting");
 	/** In the order used by the network protocol. */
-	public static final List<GameRule<Boolean>> ALL = List.of(THIRST, TEMPERATURE_DAMAGE, THERMALS, SEASONS);
+	public static final List<GameRule<Boolean>> ALL = List.of(THIRST, TEMPERATURE_DAMAGE, THERMALS, SEASONS, MELTING);
 
 	private static GameRule<Boolean> rule(String name) {
 		return GameRuleBuilder.forBoolean(true).category(GameRuleCategory.PLAYER).buildAndRegister(Isotherm.id(name));

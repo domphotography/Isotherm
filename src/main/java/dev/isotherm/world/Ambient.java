@@ -49,6 +49,10 @@ final class Ambient {
 
 	/** @param surface height of the first block open to the sky in this column */
 	float at(BlockPos pos, int surface) {
+		return this.at(pos, surface, true);
+	}
+
+	float at(BlockPos pos, int surface, boolean withSeason) {
 		this.updateLevelState();
 		float[] v = new float[COMPONENTS];
 		float ty = (pos.getY() + 0.5F) / CELL;
@@ -62,7 +66,7 @@ final class Ambient {
 			return v[DAY];
 		}
 
-		float surfaceTemperature = Mth.lerp(this.night, v[DAY], v[NIGHT]) + this.season * v[SWING] - this.weather * v[WET]
+		float surfaceTemperature = Mth.lerp(this.night, v[DAY], v[NIGHT]) + (withSeason ? this.season * v[SWING] : 0) - this.weather * v[WET]
 				- Math.max(0, pos.getY() - this.b.heightFrom()) * this.b.heightDropPerBlock();
 		float depth = surface - pos.getY();
 		if (depth <= this.b.caveFrom()) {

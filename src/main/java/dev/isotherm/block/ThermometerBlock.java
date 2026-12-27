@@ -3,7 +3,12 @@ package dev.isotherm.block;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -21,21 +26,31 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
-/** Hangs on a wall and measures the air in its own block space. */
+/**
+ * Hangs on a wall and measures the air in its own block space. Comparators can read it, and the digital one can be set to
+ * give a redstone signal from a chosen temperature up.
+ */
 public class ThermometerBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
+	/** Only the digital thermometer ever is: its thermostat has switched on. */
+	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.box(5, 1, 14, 11, 15, 16));
 	private static final Map<Direction, VoxelShape> WIDE_SHAPES = Shapes.rotateHorizontal(Block.box(2, 5, 14, 14, 11, 16));
 
 	public ThermometerBlock(BlockBehaviour.Properties properties) {
 		super(properties);
-		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, false));
 	}
 
 	@Override
@@ -84,7 +99,65 @@ public class ThermometerBlock extends BaseEntityBlock {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING);
+		builder.add(FACING, POWERED);
+	}
+
+	/** The upper half of a digital thermometer raises the set temperature, the lower half lowers it; sneaking in steps of 10. */
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (!state.is(ModContent.DIGITAL_THERMOMETER) || !player.mayBuild()) {
+			return InteractionResult.PASS;
+		}
+
+		if (level.getBlockEntity(pos) instanceof ThermometerBlockEntity thermometer && !level.isClientSide()) {
+			boolean up = hit.getLocation().y - pos.getY() >= 0.5;
+			thermometer.adjust((player.isShiftKeyDown() ? 10 : 1) * (up ? 1 : -1));
+			level.playSound(null, pos, SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 0.3F, up ? 0.6F : 0.5F);
+		}
+
+		return InteractionResult.SUCCESS;
+	}
+
+	@Override
+	protected boolean hasAnalogOutputSignal(BlockState state) {
+		return true;
+	}
+
+	@Override
+	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+		return level.getBlockEntity(pos) instanceof ThermometerBlockEntity thermometer ? thermometer.strength() : 0;
+	}
+
+	@Override
+	protected boolean isSignalSource(BlockState state) {
+		return state.is(ModContent.DIGITAL_THERMOMETER);
+	}
+
+	@Override
+	protected int ownSignal(BlockState state, BlockGetter level, BlockPos pos) {
+		return state.getValue(POWERED) ? 15 : 0;
+	}
+
+	/** Powers the wall it hangs on, like a button. */
+	@Override
+	protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+		return state.getValue(POWERED) && state.getValue(FACING) == direction ? 15 : 0;
+	}
+
+	@Override
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		if (!movedByPiston && state.getValue(POWERED)) {
+			updateNeighbours(state, level, pos);
+		}
+
+		level.updateNeighbourForOutputSignal(pos, this);
+	}
+
+	static void updateNeighbours(BlockState state, Level level, BlockPos pos) {
+		Direction wall = state.getValue(FACING).getOpposite();
+		Orientation orientation = ExperimentalRedstoneUtils.initialOrientation(level, wall, Direction.UP);
+		level.updateNeighborsAt(pos, state.getBlock(), orientation);
+		level.updateNeighborsAt(pos.relative(wall), state.getBlock(), orientation);
 	}
 
 	@Override

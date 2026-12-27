@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "isotherm:linen"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "isotherm:linen"
+      }
+    ]
+  }
+}

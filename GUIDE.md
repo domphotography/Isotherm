@@ -90,6 +90,22 @@ Sand and red sand turn into glass after about a minute above 180 °C, sooner if 
 65 seconds beside lava and 80 seconds beside the hot copper. A campfire on top is not enough. If the sand cools down, it
 slowly loses its progress. It also starts over if you leave the world.
 
+### Ice and snow thaw
+
+![Snow around a campfire](docs/images/thaw_before.png)
+*Snow in a snowy plain, a few seconds after lighting a campfire.*
+
+![The same place later](docs/images/thaw_after.png)
+*Later: a bare patch around the fire. The rest of the snow and the ice in the back stay.*
+
+Snow, powder snow and ice thaw where it is warmer than about 3 °C, faster the warmer it is. Snow disappears layer by layer, and
+ice turns into water. Packed and blue ice only thaw next to something really hot (above 90 °C), so ice roads are safe.
+
+- **In warm biomes** snow and ice that you place thaw by themselves within a few minutes. Snow houses on the plains do not last!
+- **In snowy biomes** natural snow and ice stay all year, even in summer. Only a heat source thaws them, and new snow does not
+  settle where it is kept warm.
+- You can switch this off with **Melting** in the settings.
+
 ## You and the climate
 
 ### Cold
@@ -113,7 +129,7 @@ unprotected player died after 70 to 75 seconds.
 ### Hot blocks
 
 Standing on a hot block hurts, no matter how it got hot. Metal burns from about 55 °C. Stone, sand and wood pass on less of
-their heat, so they must be hotter to hurt. Any boots help a little, leather boots more. Fire Resistance protects you fully.
+their heat, so they must be hotter to hurt. Any boots help a little, leather boots more and linen sandals most. Fire Resistance protects you fully.
 
 ### Thirst
 
@@ -130,6 +146,20 @@ A full bar lasts about 25 minutes at rest in mild weather. Above 24 °C you dry 
   lose half a heart every 4 seconds. On Hard this can kill you.
 - On Peaceful you do not get thirsty.
 
+### Clothes for the heat
+
+![A player in linen](docs/images/linen.png)
+*A full set of linen in the desert.*
+
+Each piece of linen makes hot places feel 5° cooler, down to a comfortable 24 °C. In the desert at 40 °C a full set cut thirst to
+a third in our test. Linen sandals also have the best soles for hot floors: on copper at 73 °C they prevented all damage. Linen
+gives little armor and no protection from cold.
+
+![Crafting recipe](docs/images/recipe_linen.png)
+*Two wheat and two string make two linen cloths.*
+
+Craft hat, shirt, trousers and sandals from linen cloth in the usual armor shapes (5, 8, 7 and 4 cloths). Cloth also repairs them.
+
 ### Flying on warm air
 
 ![Gliding over a lava lake](docs/images/thermal.png)
@@ -138,6 +168,18 @@ A full bar lasts about 25 minutes at rest in mild weather. Above 24 °C you dry 
 Hot air lifts a glider. In our test a glider that would have sunk to 8 blocks above the ground was still at 17 blocks after
 crossing a 25-block-wide lava lake. The lift is strongest low over the lava and fades out about 30 blocks up. Air that is
 colder than its surroundings, for example close above ice in a warm biome, pushes you down.
+
+## Animals and other mobs
+
+![Chickens near a warm wall](docs/images/mobs_warm.png)
+*Chickens in a cold pen gather near the wall with lava behind it.*
+
+- **Animals look for comfort.** When they are too cold they wander towards warmth, and when too hot towards somewhere cooler.
+  Most like 4 to 32 °C. Polar bears, goats, foxes, wolves and sheep like it colder; camels, armadillos, parrots and striders warmer.
+- **Hot floors** hurt mobs that stay on them. Mobs walk around them if they can and run off if they feel the heat. Villagers and
+  iron and copper golems are spared.
+- **Snow golems** melt where it is warmer than 32 °C.
+- The cold never harms mobs.
 
 ## Climate
 
@@ -268,6 +310,18 @@ The same, with an exact number, in °C or °F.
 ![Fahrenheit display](docs/images/thermometers_fahrenheit.png)
 *Set to Fahrenheit.*
 
+### Thermometers and redstone
+
+![A digital thermometer switching a lamp](docs/images/thermostat.png)
+*Set to 23 °C: it is 36 °C, so the lamp above is on.*
+
+- **Thermostat.** Click a digital thermometer to set a temperature. The first click takes the present one. After that, clicking the
+  upper half raises it by 1° and the lower half lowers it; sneak with an empty hand for steps of 10°. The set temperature appears
+  below the reading. From that temperature up it gives a full redstone signal to its surroundings and to the wall it hangs on, like a
+  button.
+- **Comparators** read both wall thermometers, also through the wall they hang on: strength 1 from −25 °C and one more every 5°, up to
+  15 at 45 °C.
+
 ### Infrared thermometer
 
 ![Crafting recipe](docs/images/recipe_infrared.png)
@@ -297,6 +351,7 @@ fluids, but not air.
 **World rules** apply to everyone. In singleplayer you can change them; on a server only operators can.
 
 - **Thirst**, **Temperature damage** (freezing and hot blocks) and **Thermals** (lift for gliders)
+- **Melting**: ice and snow thaw, hot sand becomes glass.
 - **Seasons**: on or off. The calendar stands still while they are off.
 - **Season length**: 1 to 90 days. Your place in the current season is kept when you change it.
 - The line below shows the current season.
@@ -315,8 +370,10 @@ server's file counts.
 2. **Heat a hut in the snow** with a copper pipe from a lava pit outside.
 3. **Compare walls.** Build the same room in stone and in wool, with a campfire in each and a digital thermometer on the wall.
 4. **Make glass** without a furnace: dig a small pit in a beach, pour in lava and wait a minute.
-5. **Put out lava** with water at night and watch the obsidian glow and fade.
-6. **Catch a thermal.** Glide low across a lava lake, then climb out at the far side.
+5. **Let the house heat itself.** Hang a digital thermometer on the wall, set it, and use its signal to drive a piston that
+   opens a hole in the roof when it gets too warm.
+6. **Put out lava** with water at night and watch the obsidian glow and fade.
+7. **Catch a thermal.** Glide low across a lava lake, then climb out at the far side.
 
 ## Good to know
 

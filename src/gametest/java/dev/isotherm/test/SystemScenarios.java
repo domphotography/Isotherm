@@ -126,6 +126,15 @@ final class SystemScenarios {
 		Item c = Items.COPPER_INGOT;
 		check(craft(g, 3, 2, c, c, Items.AMETHYST_SHARD, Items.AIR, Items.REDSTONE, c).is(ModContent.INFRARED_THERMOMETER), "infrared thermometer");
 
+		Item w = Items.WHEAT;
+		Item t = Items.STRING;
+		ItemStack cloth = craft(g, 2, 2, w, t, t, w);
+		check(cloth.is(ModContent.LINEN_CLOTH) && cloth.getCount() == 2, "two linen cloths from wheat and string");
+		Item l = ModContent.LINEN_CLOTH;
+		Item none = Items.AIR;
+		check(craft(g, 3, 2, l, l, l, l, none, l).is(ModContent.LINEN_HAT) && craft(g, 3, 3, l, none, l, l, l, l, l, l, l).is(ModContent.LINEN_SHIRT)
+				&& craft(g, 3, 3, l, l, l, l, none, l, l, none, l).is(ModContent.LINEN_TROUSERS) && craft(g, 3, 2, l, none, l, l, none, l).is(ModContent.LINEN_SANDALS), "all four linen pieces");
+
 		g.command("gamemode survival @p");
 		g.command("fill -2 %d 3 2 %d 3 stone", Y, Y + 3);
 		g.command("give @p isotherm:digital_thermometer");

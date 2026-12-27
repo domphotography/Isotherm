@@ -33,12 +33,17 @@ public class ThermometerRenderer implements BlockEntityRenderer<ThermometerBlock
 	private static final int FULL_BRIGHT = 0xF000F0;
 	private static final int DIGIT_COLOR = 0xFF7CFFB0;
 
+	private static final int THERMOSTAT_ON = 0xFFFFB030;
+	private static final int THERMOSTAT_OFF = 0xFF4E9A70;
+
 	private final Font font;
 
 	public static class State extends BlockEntityRenderState {
 		float yRot;
 		boolean digital;
 		float temperature;
+		@Nullable Integer setPoint;
+		boolean powered;
 	}
 
 	public ThermometerRenderer(BlockEntityRendererProvider.Context context) {
@@ -57,6 +62,8 @@ public class ThermometerRenderer implements BlockEntityRenderer<ThermometerBlock
 		BlockEntityRenderer.super.extractRenderState(thermometer, state, partialTicks, camera, breaking);
 		state.yRot = 180 - thermometer.getBlockState().getValue(ThermometerBlock.FACING).toYRot();
 		state.digital = thermometer.getBlockState().is(ModContent.DIGITAL_THERMOMETER);
+		state.setPoint = thermometer.setPoint();
+		state.powered = thermometer.getBlockState().getValue(ThermometerBlock.POWERED);
 		state.temperature = state.digital ? thermometer.temperature() : thermometer.shown(partialTicks);
 	}
 
@@ -89,6 +96,19 @@ public class ThermometerRenderer implements BlockEntityRenderer<ThermometerBlock
 		pose.translate(0.5F, 0.5F, 13.95F / 16);
 		pose.rotateDegrees(Axis.YP, 180);
 		pose.scale(scale, -scale, scale);
+		if (state.setPoint != null) {
+			// The set temperature below, in amber while the thermostat is on.
+			String set = "≥" + ClientSettings.format(state.setPoint);
+			pose.pushPose();
+			pose.translate(0, 5.5F, 0);
+			pose.scale(0.6F, 0.6F, 1);
+			collector.submitText(
+					pose, -this.font.width(set) / 2F, 0, Component.literal(set).getVisualOrderText(), false, Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT,
+					state.powered ? THERMOSTAT_ON : THERMOSTAT_OFF, 0, 0);
+			pose.popPose();
+			pose.translate(0, -3, 0);
+		}
+
 		collector.submitText(
 				pose, -width / 2F, -3.5F, Component.literal(text).getVisualOrderText(), false, Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, DIGIT_COLOR, 0, 0);
 	}

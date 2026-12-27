@@ -1,6 +1,7 @@
 package dev.isotherm;
 
 import dev.isotherm.block.ModContent;
+import dev.isotherm.mob.MobClimate;
 import dev.isotherm.net.ModNetworking;
 import dev.isotherm.player.PlayerClimate;
 import dev.isotherm.world.Seasons;
@@ -29,6 +30,7 @@ public class Isotherm implements ModInitializer {
 		WorldHeat.init();
 		Seasons.init();
 		PlayerClimate.init();
+		MobClimate.init();
 		ServerLifecycleEvents.SERVER_STARTING.register(Isotherm::loadBalance);
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
 			loadBalance(server);

@@ -3,7 +3,7 @@
 	"id": "isotherm",
 	"version": "${version}",
 	"name": "Isotherm",
-	"description": "Every block, air included, has a temperature. Heat conducts, rises, burns, freezes and lifts.",
+	"description": "Every block, air included, has a temperature. Heat conducts, rises, burns, freezes, glows, melts and lifts.",
 	"license": "All-Rights-Reserved",
 	"environment": "*",
 	"depends": {
@@ -22,5 +22,6 @@
 	},
 	"mixins": [
 		"isotherm.mixins.json"
-	]
+	],
+	"icon": "assets/isotherm/icon.png"
 }

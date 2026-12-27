@@ -32,10 +32,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.jspecify.annotations.Nullable;
@@ -47,6 +51,8 @@ public final class WorldHeat implements HeatGrid.Terrain {
 	private static final int DISCOVERY_INTERVAL = 10;
 	private static final int REFRESH_INTERVAL = 600;
 	private static final int WATCH_INTERVAL = 10;
+	/** Snow and ice do not form where it is warmer than this. */
+	private static final float KEEPS_CLEAR = 2;
 	/** Seconds of melting undone per second. */
 	private static final float FORGETTING = 0.5F;
 	private static final int PLUME_SEARCH_DEPTH = 40;
@@ -57,6 +63,7 @@ public final class WorldHeat implements HeatGrid.Terrain {
 	private Ambient ambient;
 	private HeatGrid grid;
 	private float lowestMelting;
+	private boolean meltingAllowed;
 	/** Sections already searched for heat sources. */
 	private final LongOpenHashSet scanned = new LongOpenHashSet();
 	/** Exposed glowing blocks per section, for the clients. */
@@ -419,6 +426,7 @@ public final class WorldHeat implements HeatGrid.Terrain {
 
 	/** Looks after glowing and melting blocks. Every section gets its turn twice a second. */
 	private void watchHotBlocks() {
+		this.meltingAllowed = ModRules.on(this.level, ModRules.MELTING);
 		List<BlockPos> done = null;
 		for (HeatSection s : this.grid.sections()) {
 			if (s.isInRange() && Math.floorMod(s.x * 3 + s.y * 5 + s.z * 7 + this.ticks, WATCH_INTERVAL) == 0) {
@@ -443,6 +451,25 @@ public final class WorldHeat implements HeatGrid.Terrain {
 		for (int i = 0; i < HeatSection.VOLUME; i++) {
 			float deviation = s.get(i);
 			int material = s.material[i] & 0xFF;
+			int thaws = this.materials.thawing[material];
+			if (thaws >= 0 && this.meltingAllowed) {
+				Balance.ThawingRule thawing = this.balance.thawing.get(thaws);
+				float excess = this.warmthAround(s, i) - thawing.above();
+				if (excess > 0) {
+					if (progress == null) {
+						this.melting.put(s, progress = new Int2FloatOpenHashMap());
+					}
+
+					float rate = (float) Math.min(8, Math.pow(2, excess / thawing.twiceAsFastPer()));
+					if (progress.addTo(i, (rate + FORGETTING) * WATCH_INTERVAL / 20F) > thawing.seconds()) {
+						done = done == null ? new ArrayList<>() : done;
+						done.add(position(s, i));
+					}
+				}
+
+				continue;
+			}
+
 			if (deviation <= interesting || !this.materials.glows[material] && this.materials.melting[material] < 0) {
 				continue;
 			}
@@ -460,7 +487,7 @@ public final class WorldHeat implements HeatGrid.Terrain {
 			}
 
 			int melts = this.materials.melting[material];
-			if (melts >= 0 && temperature >= this.balance.melting.get(melts).temperature()) {
+			if (melts >= 0 && this.meltingAllowed && temperature >= this.balance.melting.get(melts).temperature()) {
 				Balance.MeltingRule m = this.balance.melting.get(melts);
 				if (progress == null) {
 					this.melting.put(s, progress = new Int2FloatOpenHashMap());
@@ -508,15 +535,66 @@ public final class WorldHeat implements HeatGrid.Terrain {
 				|| this.materials.table.isAirlike(s.material[i + 256]);
 	}
 
+	/**
+	 * The warmer of the climate and the warmest thing touching a piece of ice or snow. Seasons do not count, and where the
+	 * game itself lets snow lie the climate never does, so that natural snow stays all year.
+	 */
+	private float warmthAround(HeatSection s, int i) {
+		float warmest = -1000;
+		boolean open = false;
+		BlockPos pos = position(s, i);
+		for (Direction d : Direction.values()) {
+			int x = (i & 15) + d.getStepX();
+			int y = (i >> 8) + d.getStepY();
+			int z = (i >> 4 & 15) + d.getStepZ();
+			boolean inside = (x & 15) == x && (y & 15) == y && (z & 15) == z;
+			int index = HeatSection.index(x, y, z);
+			HeatSection n = inside ? s : this.grid.get(s.x + (x >> 4), s.y + (y >> 4), s.z + (z >> 4));
+			warmest = Math.max(warmest, n == null ? 0 : n.get(index));
+			open |= n == null || this.materials.table.isAirlike(n.material[index]);
+		}
+
+		// The inside of a snow field needs no closer look.
+		if (warmest < 1 && !open) {
+			return -1000;
+		}
+
+		float climate = this.ambient.at(pos, this.surface(pos.getX(), pos.getZ()), false);
+		if (this.level.getBiome(pos).value().coldEnoughToSnow(pos, this.level.getSeaLevel())) {
+			climate = Math.min(climate, -1);
+		}
+
+		return climate + Math.max(0, warmest);
+	}
+
+	/** Whether something heats this place enough to keep ice and snow from forming. */
+	public boolean keptWarm(BlockPos pos) {
+		HeatSection s = this.grid.get(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()), SectionPos.blockToSectionCoord(pos.getZ()));
+		return s != null && this.warmthAround(s, HeatSection.index(pos.getX(), pos.getY(), pos.getZ())) > KEEPS_CLEAR;
+	}
+
 	private void melt(BlockPos pos) {
-		int rule = this.materials.melting[this.materials.get(this.level.getBlockState(pos)).index() & 0xFF];
+		BlockState state = this.level.getBlockState(pos);
+		int material = this.materials.get(state).index() & 0xFF;
+		int rule = this.materials.melting[material];
+		int thaws = this.materials.thawing[material];
 		HeatSection s = this.grid.get(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()), SectionPos.blockToSectionCoord(pos.getZ()));
 		Int2FloatOpenHashMap progress = s == null ? null : this.melting.get(s);
 		if (progress != null) {
 			progress.remove(HeatSection.index(pos.getX(), pos.getY(), pos.getZ()));
 		}
 
-		if (rule >= 0) {
+		if (thaws >= 0) {
+			this.level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(state));
+			Block to = BuiltInRegistries.BLOCK.getValue(Identifier.parse(this.balance.thawing.get(thaws).to()));
+			if (state.hasProperty(SnowLayerBlock.LAYERS) && state.getValue(SnowLayerBlock.LAYERS) > 1) {
+				this.level.setBlockAndUpdate(pos, state.setValue(SnowLayerBlock.LAYERS, state.getValue(SnowLayerBlock.LAYERS) - 1));
+			} else if (to == Blocks.WATER && this.level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
+				this.level.removeBlock(pos, false);
+			} else {
+				this.level.setBlockAndUpdate(pos, to.defaultBlockState());
+			}
+		} else if (rule >= 0) {
 			Block to = BuiltInRegistries.BLOCK.getValue(Identifier.parse(this.balance.melting.get(rule).to()));
 			this.level.setBlockAndUpdate(pos, to.defaultBlockState());
 			this.level.playSound(null, pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.3F, 1.6F);

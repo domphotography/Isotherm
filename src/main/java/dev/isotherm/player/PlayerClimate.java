@@ -10,6 +10,7 @@ import dev.isotherm.world.Seasons;
 import dev.isotherm.world.WorldHeat;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.Map;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -35,7 +36,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -159,7 +159,9 @@ public final class PlayerClimate {
 			}
 
 			// Clothes keep the cold out but never make anyone hot.
-			t = Math.max(t, Math.min(15, t + this.insulation(player, balance)));
+			t = Math.max(t, Math.min(15, t + worn(player, balance.cold.insulation())));
+		} else if (t > balance.thirst.comfortableUpTo()) {
+			t = Math.max(balance.thirst.comfortableUpTo(), t - worn(player, balance.thirst.heatRelief()));
 		}
 
 		this.felt = t;
@@ -173,12 +175,13 @@ public final class PlayerClimate {
 		}
 	}
 
-	private float insulation(ServerPlayer player, Balance balance) {
+	/** Adds up what each worn piece contributes. */
+	private static float worn(ServerPlayer player, Map<String, Float> values) {
 		float sum = 0;
 		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
 			ItemStack stack = player.getItemBySlot(slot);
 			if (!stack.isEmpty()) {
-				sum += Balance.lookup(balance.cold.insulation(), BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), 0);
+				sum += Balance.lookup(values, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), 0);
 			}
 		}
 
@@ -214,20 +217,25 @@ public final class PlayerClimate {
 		}
 
 		BlockPos pos = player.getOnPos();
-		BlockState state = level.getBlockState(pos);
-		// These two have their own vanilla damage.
-		if (state.isAir() || state.is(Blocks.MAGMA_BLOCK) || state.getBlock() instanceof CampfireBlock) {
-			return;
-		}
-
 		Balance.Burn burn = Balance.get().burn;
-		WorldHeat heat = WorldHeat.of(level);
 		ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET);
-		float protection = boots.isEmpty() ? 0 : boots.is(Items.LEATHER_BOOTS) ? burn.leatherBootsProtection() : burn.bootsProtection();
-		float amount = burn.damage(heat.temperature(pos), heat.conductivity(state), protection);
+		float protection = boots.isEmpty() ? 0 : Balance.lookup(burn.boots(), BuiltInRegistries.ITEM.getKey(boots.getItem()).toString(), 0);
+		float amount = burnDamage(level, pos, protection);
 		if (amount > 0) {
 			player.hurtServer(level, level.damageSources().source(HOT_BLOCK), amount);
 		}
+	}
+
+	/** Damage from standing on a block right now; 0 if it is cool enough. */
+	public static float burnDamage(ServerLevel level, BlockPos floor, float protection) {
+		BlockState state = level.getBlockState(floor);
+		// These two have their own vanilla damage.
+		if (state.isAir() || state.is(Blocks.MAGMA_BLOCK) || state.getBlock() instanceof CampfireBlock) {
+			return 0;
+		}
+
+		WorldHeat heat = WorldHeat.of(level);
+		return Balance.get().burn.damage(heat.temperature(floor), heat.conductivity(state), protection);
 	}
 
 	private void dry(ServerPlayer player, ServerLevel level) {

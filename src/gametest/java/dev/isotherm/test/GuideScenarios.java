@@ -59,6 +59,9 @@ final class GuideScenarios {
 		Item o = Items.AIR;
 		grid(g, "recipe_mercury", o, Items.GLASS_PANE, o, o, Items.CINNABAR, o, o, Items.STICK, o);
 		grid(g, "recipe_digital", n, n, n, Items.REDSTONE, Items.GLASS_PANE, Items.QUARTZ, n, n, n);
+		Item w = Items.WHEAT;
+		Item t = Items.STRING;
+		grid(g, "recipe_linen", w, t, o, t, w, o, o, o, o);
 		grid(g, "recipe_infrared", c, c, Items.AMETHYST_SHARD, o, Items.REDSTONE, c, o, o, o);
 	}
 

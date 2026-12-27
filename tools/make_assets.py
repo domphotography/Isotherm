@@ -16,6 +16,8 @@ def png(path, rows):
 def art(path, palette, text):
     colors = {k: tuple(int(v[i:i + 2], 16) for i in range(0, 6, 2)) + (255,) for k, v in palette.items()}
     colors["."] = (0, 0, 0, 0)
+    lines = text.split()
+    assert all(len(l) == len(lines[0]) for l in lines), (path, [len(l) for l in lines])
     png(A + "textures/" + path + ".png", [[colors[c] for c in line] for line in text.split()])
 
 def write(path, data):
@@ -103,9 +105,9 @@ for name in ("mercury_thermometer", "digital_thermometer", "infrared_thermometer
     write(A + f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"isotherm:item/{name}"}})
 
 # --- Recipes, each unlocked in the recipe book by its characteristic ingredient.
-def recipe(name, pattern, key, unlock):
+def recipe(name, pattern, key, unlock, count=1):
     write(D + f"isotherm/recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "equipment", "key": key, "pattern": pattern,
-                                                  "result": {"id": f"isotherm:{name}"}})
+                                                  "result": {"id": f"isotherm:{name}", **({"count": count} if count > 1 else {})}})
     write(D + f"isotherm/advancement/recipes/{name}.json", {
         "parent": "minecraft:recipes/root",
         "criteria": {"has_item": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": unlock}]}},
@@ -122,7 +124,62 @@ write(D + "minecraft/tags/damage_type/is_fire.json", {"values": ["isotherm:hot_b
 write(D + "minecraft/tags/damage_type/bypasses_armor.json", {"values": ["isotherm:hot_block", "isotherm:dehydration"]})
 write(D + "minecraft/tags/damage_type/no_knockback.json", {"values": ["isotherm:hot_block", "isotherm:dehydration"]})
 
+# --- Linen clothing
+write(A + "equipment/linen.json", {"layers": {"humanoid": [{"texture": "isotherm:linen"}], "humanoid_leggings": [{"texture": "isotherm:linen"}]}})
+CLOTH = ((236, 226, 200), (226, 214, 184), (214, 200, 168))
+def weave(x, y): return CLOTH[0 if (x + y) % 4 == 0 else 1 if (x * 3 + y) % 5 else 2] + (255,)
+def layer(path, areas):
+    px = [[(0, 0, 0, 0)] * 64 for _ in range(32)]
+    for x0, y0, x1, y1, color in areas:
+        for y in range(y0, y1):
+            for x in range(x0, x1): px[y][x] = weave(x, y) if color is None else color + (255,)
+    png(A + "textures/entity/equipment/" + path + "/linen.png", px)
+BAND, ROPE = (176, 72, 52), (150, 112, 70)
+# Hat: top of the head, a red band, cloth hanging down at the back and sides. Shirt: body and arms. Sandals: soles and straps.
+layer("humanoid", [(8, 0, 16, 8, None), (0, 8, 32, 11, None), (0, 10, 32, 11, BAND), (0, 11, 8, 15, None), (16, 11, 32, 16, None),
+                   (20, 16, 36, 20, None), (16, 20, 40, 32, None), (23, 20, 25, 23, BAND), (16, 29, 40, 30, ROPE),
+                   (44, 16, 48, 20, None), (40, 20, 56, 28, None), (40, 27, 56, 28, BAND),
+                   (8, 16, 12, 20, ROPE), (0, 31, 16, 32, ROPE), (0, 28, 16, 29, ROPE), (5, 28, 7, 32, ROPE)])
+layer("humanoid_leggings", [(16, 27, 40, 32, None), (16, 27, 40, 28, ROPE), (4, 16, 8, 20, None), (0, 20, 16, 30, None)])
+
+L = {"o": "8a7a58", "c": "ece2c8", "d": "d6c8a8", "b": "b04834", "r": "967046"}
+art("item/linen_cloth", L, """
+................ ................ ................ ...oooooooooo... ..occcdcccdcoo.. ..ocdcccdcccdco. ..occcdcccdccco. ..odcccdcccdcco.
+..occdcccdcccdo. ..odddddddddddo. ..occcdcccdccco. ...ooooooooooo.. ................ ................ ................ ................""")
+art("item/linen_hat", L, """
+................ ................ ................ .....oooooo..... ....occcccco.... ...occdccdcco... ...occccccdco... ..obbbbbbbbbbo..
+..occcccccccco.. .occdccccccdcco. .oddddddddddddo. ..oooooooooooo.. ................ ................ ................ ................""")
+art("item/linen_shirt", L, """
+................ ...ooo....ooo... ..occco..occco.. .occccoooocccco. .ocdcccbbcccdco. .occcccbbccccco. .obbcccccccccbbo .ooocdccccdcooo.
+...occccccccco.. ...occdccccdco.. ...occccccccco.. ...orrrrrrrrro.. ...occcdccccco.. ...odddddddddo.. ....ooooooooo... ................""".replace(".obbcccccccccbbo", ".obbccccccccbbo.").replace("...occccccccco..", "...occcccccco...").replace("...occdccccdco..", "...ocdccccdco...").replace("...orrrrrrrrro..", "...orrrrrrrro...").replace("...occcdccccco..", "...occcdcccco...").replace("...odddddddddo..", "...oddddddddo...").replace("....ooooooooo...", "....oooooooo...."))
+art("item/linen_trousers", L, """
+................ ................ ....oooooooo.... ....orrrrrro.... ....occcccco.... ....occdccco.... ....cccooccc.... ....ccdoocdc....
+....occoocco.... ....odcoocdo.... ....occoocco.... ....occoocco.... ....oddooddo.... ....oooooooo.... ................ ................""".replace("....cccooccc....", "....occoocco....").replace("....ccdoocdc....", "....ocdoocdo...."))
+art("item/linen_sandals", L, """
+................ ................ ................ ................ ...rr......rr... ...rcr....rcr... ...rr......rr... ..rrrr....rrrr..
+..rccr....rccr.. ..rrrr....rrrr.. .occcco..occcco. .orrrro..orrrro. ..oooo....oooo.. ................ ................ ................""")
+for name in ("linen_cloth", "linen_hat", "linen_shirt", "linen_trousers", "linen_sandals"):
+    write(A + f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"isotherm:item/{name}"}})
+    write(A + f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"isotherm:item/{name}"}})
+C = {"X": "isotherm:linen_cloth"}
+recipe("linen_cloth", ["WS", "SW"], {"W": "minecraft:wheat", "S": "minecraft:string"}, "minecraft:string", 2)
+recipe("linen_hat", ["XXX", "X X"], C, "isotherm:linen_cloth")
+recipe("linen_shirt", ["X X", "XXX", "XXX"], C, "isotherm:linen_cloth")
+recipe("linen_trousers", ["XXX", "X X", "X X"], C, "isotherm:linen_cloth")
+recipe("linen_sandals", ["X X", "X X"], C, "isotherm:linen_cloth")
+write(D + "isotherm/tags/item/repairs_linen_armor.json", {"values": ["isotherm:linen_cloth"]})
+for tag, name in (("head", "hat"), ("chest", "shirt"), ("leg", "trousers"), ("foot", "sandals")):
+    write(D + f"minecraft/tags/item/{tag}_armor.json", {"values": [f"isotherm:linen_{name}"]})
+
 write(A + "lang/en_us.json", {
+    "item.isotherm.linen_cloth": "Linen Cloth",
+    "item.isotherm.linen_hat": "Linen Hat",
+    "item.isotherm.linen_shirt": "Linen Shirt",
+    "item.isotherm.linen_trousers": "Linen Trousers",
+    "item.isotherm.linen_sandals": "Linen Sandals",
+    "gamerule.isotherm.melting": "Isotherm: melting",
+    "isotherm.settings.melting": "Melting",
+    "isotherm.settings.melting.tooltip": "Ice and snow thaw near heat and in warm biomes, and hot sand turns into glass.",
     "block.isotherm.mercury_thermometer": "Mercury Thermometer",
     "block.isotherm.digital_thermometer": "Digital Thermometer",
     "item.isotherm.infrared_thermometer": "Infrared Thermometer",

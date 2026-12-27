@@ -38,6 +38,31 @@ public final class Balance {
 	public record MeltingRule(List<String> blocks, String to, float temperature, float seconds, float twiceAsFastPer) {
 	}
 
+	public record ThawingRule(List<String> blocks, String to, float above, float seconds, float twiceAsFastPer) {
+	}
+
+	public record Redstone(float strength1At, float degreesPerStep, float thermostatMargin) {
+		public int strength(float temperature) {
+			return Float.isNaN(temperature) ? 0 : (int) Math.clamp(Math.floor((temperature - this.strength1At) / this.degreesPerStep) + 1, 0, 15);
+		}
+	}
+
+	public record Mobs(
+			boolean enabled, int ticksBetweenLooks, float worthMovingFor, float burnFactor, float snowGolemMeltsAt, List<String> unburnt, float[] defaultComfort,
+			Map<String, float[]> comfort
+	) {
+		/** Lowest and highest temperature this kind of animal likes. */
+		public float[] comfortOf(String id) {
+			for (Map.Entry<String, float[]> e : this.comfort.entrySet()) {
+				if (matches(e.getKey(), id)) {
+					return e.getValue();
+				}
+			}
+
+			return this.defaultComfort;
+		}
+	}
+
 	public final SimParams sim;
 	public final int rangeChunks;
 	public final int rangeSectionsVertical;
@@ -48,6 +73,9 @@ public final class Balance {
 	public final Ambient ambient;
 	public final Glow glow;
 	public final List<MeltingRule> melting = new ArrayList<>();
+	public final List<ThawingRule> thawing = new ArrayList<>();
+	public final Redstone redstone;
+	public final Mobs mobs;
 	public final Cold cold;
 	public final Burn burn;
 	public final Thirst thirst;
@@ -92,8 +120,7 @@ public final class Balance {
 	}
 
 	public record Burn(
-			float hurtsFrom, float degreesPerDamage, float maxDamage, int ticksBetween, float bootsProtection, float leatherBootsProtection,
-			float contactConductivity
+			float hurtsFrom, float degreesPerDamage, float maxDamage, int ticksBetween, Map<String, Float> boots, float contactConductivity
 	) {
 		/** Damage from touching a block; poor conductors pass less of their heat on to the skin. */
 		public float damage(float blockTemperature, float conductivity, float protection) {
@@ -105,7 +132,7 @@ public final class Balance {
 	}
 
 	public record Thirst(
-			float minutesPerBar, float sprintFactor, float comfortableUpTo, float degreesPerExtraRate, float maxHeatFactor, int noSprintAt, int weakAt,
+			float minutesPerBar, float sprintFactor, float comfortableUpTo, float degreesPerExtraRate, float maxHeatFactor, Map<String, Float> heatRelief, int noSprintAt, int weakAt,
 			int damageEverySeconds, int waterBlockDrink, Map<String, Float> drinks
 	) {
 		/** Thirst points lost per tick. */
@@ -172,18 +199,34 @@ public final class Balance {
 			this.melting.add(new MeltingRule(strings(o), o.get("to").getAsString(), f(o, "temperature"), f(o, "seconds"), f(o, "twiceAsFastPer")));
 		}
 
+		for (JsonElement e : root.getAsJsonArray("thawing")) {
+			JsonObject o = e.getAsJsonObject();
+			this.thawing.add(new ThawingRule(strings(o), o.get("to").getAsString(), f(o, "above"), f(o, "seconds"), f(o, "twiceAsFastPer")));
+		}
+
+		JsonObject r = root.getAsJsonObject("redstone");
+		this.redstone = new Redstone(f(r, "strength1At"), f(r, "degreesPerStep"), f(r, "thermostatMargin"));
+		JsonObject m = root.getAsJsonObject("mobs");
+		Map<String, float[]> comfort = new LinkedHashMap<>();
+		m.getAsJsonObject("comfort").entrySet().forEach(e -> comfort.put(e.getKey(), pair(e.getValue())));
+		this.mobs = new Mobs(
+				m.get("enabled").getAsBoolean(), Math.max(2, m.get("ticksBetweenLooks").getAsInt()), f(m, "worthMovingFor"), f(m, "burnFactor"),
+				f(m, "snowGolemMeltsAt"),
+				m.getAsJsonArray("unburnt").asList().stream().map(JsonElement::getAsString).toList(), pair(m.get("defaultComfort")), comfort
+		);
+
 		JsonObject c = root.getAsJsonObject("cold");
 		this.cold = new Cold(
 				f(c, "freezeBelow"), f(c, "secondsAtMinus10"), f(c, "fastestSeconds"), f(c, "wetPenalty"), f(c, "windPenalty"), map(c, "insulation")
 		);
 		JsonObject b = root.getAsJsonObject("burn");
 		this.burn = new Burn(
-				f(b, "hurtsFrom"), f(b, "degreesPerDamage"), f(b, "maxDamage"), b.get("ticksBetween").getAsInt(), f(b, "bootsProtection"),
-				f(b, "leatherBootsProtection"), f(b, "contactConductivity")
+				f(b, "hurtsFrom"), f(b, "degreesPerDamage"), f(b, "maxDamage"), b.get("ticksBetween").getAsInt(), map(b, "boots"),
+				f(b, "contactConductivity")
 		);
 		JsonObject t = root.getAsJsonObject("thirst");
 		this.thirst = new Thirst(
-				f(t, "minutesPerBar"), f(t, "sprintFactor"), f(t, "comfortableUpTo"), f(t, "degreesPerExtraRate"), f(t, "maxHeatFactor"),
+				f(t, "minutesPerBar"), f(t, "sprintFactor"), f(t, "comfortableUpTo"), f(t, "degreesPerExtraRate"), f(t, "maxHeatFactor"), map(t, "heatRelief"),
 				t.get("noSprintAt").getAsInt(), t.get("weakAt").getAsInt(), t.get("damageEverySeconds").getAsInt(), t.get("waterBlockDrink").getAsInt(),
 				map(t, "drinks")
 		);
@@ -259,6 +302,10 @@ public final class Balance {
 
 	private static float f(JsonObject o, String key) {
 		return o.get(key).getAsFloat();
+	}
+
+	private static float[] pair(JsonElement e) {
+		return new float[]{e.getAsJsonArray().get(0).getAsFloat(), e.getAsJsonArray().get(1).getAsFloat()};
 	}
 
 	private static List<String> strings(JsonObject o) {

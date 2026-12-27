@@ -1,4 +1,12 @@
 {
+  "item.isotherm.linen_cloth": "Linen Cloth",
+  "item.isotherm.linen_hat": "Linen Hat",
+  "item.isotherm.linen_shirt": "Linen Shirt",
+  "item.isotherm.linen_trousers": "Linen Trousers",
+  "item.isotherm.linen_sandals": "Linen Sandals",
+  "gamerule.isotherm.melting": "Isotherm: melting",
+  "isotherm.settings.melting": "Melting",
+  "isotherm.settings.melting.tooltip": "Ice and snow thaw near heat and in warm biomes, and hot sand turns into glass.",
   "block.isotherm.mercury_thermometer": "Mercury Thermometer",
   "block.isotherm.digital_thermometer": "Digital Thermometer",
   "item.isotherm.infrared_thermometer": "Infrared Thermometer",

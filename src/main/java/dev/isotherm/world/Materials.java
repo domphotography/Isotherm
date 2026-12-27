@@ -35,12 +35,15 @@ public final class Materials {
 	/** By material index: whether it glows when hot, and which melting rule applies (-1 for none). */
 	final boolean[] glows = new boolean[256];
 	final byte[] melting = new byte[256];
+	/** Which thawing rule applies (-1 for none). */
+	final byte[] thawing = new byte[256];
 	private final Map<BlockState, Info> cache = new IdentityHashMap<>();
 
 	public Materials(Balance balance) {
 		this.balance = balance;
 		this.table = new MaterialTable(balance.sim);
 		Arrays.fill(this.melting, (byte) -1);
+		Arrays.fill(this.thawing, (byte) -1);
 	}
 
 	/** Server thread only. */
@@ -66,8 +69,14 @@ public final class Materials {
 			boolean lit = !rule.lit() || state.getOptionalValue(BlockStateProperties.LIT).orElse(false);
 			if (lit && matchesAny(rule.blocks(), state, id)) {
 				// The table does not hold cold sources' temperature: it depends on the climate and is set per cell.
-				Material source = Material.source("source", rule.temperature(), rule.power());
-				return new Info(this.table.intern(source), airlike ? this.base(state, id) : base, rule.temperature(), rule.cold(), false);
+				int thaws = -1;
+				for (int i = 0; i < this.balance.thawing.size() && thaws < 0; i++) {
+					thaws = matchesAny(this.balance.thawing.get(i).blocks(), state, id) ? i : -1;
+				}
+
+				byte index = this.table.intern(Material.source("source" + (thaws < 0 ? "" : thaws), rule.temperature(), rule.power()));
+				this.thawing[index & 0xFF] = (byte) thaws;
+				return new Info(index, airlike ? this.base(state, id) : base, rule.temperature(), rule.cold(), false);
 			}
 		}
 

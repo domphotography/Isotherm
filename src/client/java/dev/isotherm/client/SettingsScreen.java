@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
 
 public class SettingsScreen extends Screen {
 	private static final int WIDTH = 150;
-	private static final String[] RULES = {"thirst", "damage", "thermals", "seasons"};
+	private static final String[] RULES = {"thirst", "damage", "thermals", "seasons", "melting"};
 	private static final int SEASONS_RULE = 3;
 	private final @Nullable Screen parent;
 	private @Nullable StringWidget season;

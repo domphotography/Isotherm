@@ -178,6 +178,37 @@
     {"blocks": ["sand", "red_sand"], "to": "glass", "temperature": 180, "seconds": 60, "twiceAsFastPer": 100}
   ],
 
+  // Ice and snow thaw where the climate (without the seasons) or anything touching them is warmer than "above".
+  // Natural snow and ice therefore survive the summer; only a heat source thaws them. "seconds" is the time just above that
+  // temperature; it halves for every "twiceAsFastPer" degrees more, down to an eighth. Snow goes layer by layer.
+  "thawing": [
+    {"blocks": ["snow"], "to": "air", "above": 3, "seconds": 30, "twiceAsFastPer": 12},
+    {"blocks": ["snow_block", "powder_snow"], "to": "air", "above": 3, "seconds": 120, "twiceAsFastPer": 12},
+    {"blocks": ["ice", "frosted_ice", "brittle_ice"], "to": "water", "above": 3, "seconds": 90, "twiceAsFastPer": 12},
+    {"blocks": ["packed_ice", "blue_ice"], "to": "water", "above": 90, "seconds": 180, "twiceAsFastPer": 60}
+  ],
+
+  // Comparators read a thermometer as a strength from 0 to 15.
+  "redstone": {
+    "strength1At": -25.0,       // temperature for strength 1
+    "degreesPerStep": 5.0,      // and one more for every so many degrees: 15 at 45
+    "thermostatMargin": 0.5     // a digital thermometer switches off this far below its set temperature
+  },
+
+  "mobs": {
+    "enabled": true,            // read when a mob is loaded
+    "ticksBetweenLooks": 40,    // how often, on average, an animal looks for a better place
+    "worthMovingFor": 3.0,      // degrees better it has to be
+    "burnFactor": 0.5,          // hot floors hurt mobs this much of what they do to players
+    "snowGolemMeltsAt": 32.0,
+    "unburnt": ["villager", "wandering_trader", "iron_golem", "copper_golem"], // hot floors do not hurt these
+    "defaultComfort": [4, 32],  // temperatures animals like
+    "comfort": {
+      "polar_bear": [-40, 12], "goat": [-25, 20], "fox": [-20, 24], "wolf": [-15, 28], "rabbit": [-15, 28], "sheep": [-8, 26], "llama": [-10, 28],
+      "camel": [12, 45], "armadillo": [12, 42], "turtle": [12, 38], "parrot": [15, 38], "hoglin": [25, 200], "strider": [40, 1000]
+    }
+  },
+
   "cold": {
     "freezeBelow": 0.0,         // felt temperature at which you start to freeze
     "secondsAtMinus10": 90,     // time until you are frozen solid at -10 (twice as cold is twice as fast).
@@ -195,8 +226,7 @@
     "degreesPerDamage": 150.0,  // one more point of damage for every so many degrees above that
     "maxDamage": 3.0,
     "ticksBetween": 10,
-    "bootsProtection": 10.0,    // any boots raise the threshold this much, and leather boots ...
-    "leatherBootsProtection": 30.0,
+    "boots": {"linen_sandals": 45, "leather_boots": 30, "*": 10}, // boots raise the threshold this much; first match wins
     "contactConductivity": 0.012 // poor conductors burn less: feel = c / (c + this), with c the conductivity
   },
 
@@ -206,6 +236,7 @@
     "comfortableUpTo": 24.0,    // above this felt temperature you dry out faster ...
     "degreesPerExtraRate": 8.0, // ... by the normal rate again for every so many degrees
     "maxHeatFactor": 8.0,
+    "heatRelief": {"linen_*": 5.0, "*": 0.0}, // degrees of heat each worn piece takes off, down to comfortable
     "noSprintAt": 6,            // thirst points (of 20) at which you can no longer sprint
     "weakAt": 3,                // slowness, mining fatigue and no natural healing
     "damageEverySeconds": 4,    // when empty; stops at half a heart except on Hard, like hunger
