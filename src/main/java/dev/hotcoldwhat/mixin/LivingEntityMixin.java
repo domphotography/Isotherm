@@ -3,7 +3,6 @@ package dev.hotcoldwhat.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import dev.hotcoldwhat.Balance;
 import dev.hotcoldwhat.player.ClientStatus;
 import dev.hotcoldwhat.player.PlayerClimate;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +28,7 @@ abstract class LivingEntityMixin {
 		if ((Object) this instanceof Player player && player.level().isClientSide() && player.isLocalPlayer()) {
 			float air = ClientStatus.updraft;
 			if (air > 0 && movement.y < air || air < 0 && movement.y > air) {
-				return movement.add(0, (air - movement.y) * Balance.get().thermals.grip(), 0);
+				return movement.add(0, (air - movement.y) * ClientStatus.grip, 0);
 			}
 		}
 

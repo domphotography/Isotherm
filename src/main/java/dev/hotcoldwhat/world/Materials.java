@@ -3,6 +3,7 @@ package dev.hotcoldwhat.world;
 import dev.hotcoldwhat.Balance;
 import dev.hotcoldwhat.sim.Material;
 import dev.hotcoldwhat.sim.MaterialTable;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,11 +32,15 @@ public final class Materials {
 
 	private final Balance balance;
 	public final MaterialTable table;
+	/** By material index: whether it glows when hot, and which melting rule applies (-1 for none). */
+	final boolean[] glows = new boolean[256];
+	final byte[] melting = new byte[256];
 	private final Map<BlockState, Info> cache = new IdentityHashMap<>();
 
 	public Materials(Balance balance) {
 		this.balance = balance;
 		this.table = new MaterialTable(balance.sim);
+		Arrays.fill(this.melting, (byte) -1);
 	}
 
 	/** Server thread only. */
@@ -66,7 +71,21 @@ public final class Materials {
 			}
 		}
 
-		return new Info(this.table.intern(base), base, Float.NaN, false, airlike);
+		int melts = -1;
+		for (int i = 0; i < this.balance.melting.size() && melts < 0; i++) {
+			melts = matchesAny(this.balance.melting.get(i).blocks(), state, id) ? i : -1;
+		}
+
+		boolean glows = !airlike && matchesAny(this.balance.glow.blocks(), state, id);
+		if (glows || melts >= 0) {
+			// A name of its own gives it an index of its own.
+			base = Material.solid((glows ? "glowing" : "") + (melts >= 0 ? "melting" + melts : ""), base.conductivity(), base.capacity());
+		}
+
+		byte index = this.table.intern(base);
+		this.glows[index & 0xFF] = glows;
+		this.melting[index & 0xFF] = (byte) melts;
+		return new Info(index, base, Float.NaN, false, airlike);
 	}
 
 	private Material base(BlockState state, String id) {

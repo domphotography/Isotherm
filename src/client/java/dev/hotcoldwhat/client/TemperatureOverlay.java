@@ -110,7 +110,7 @@ public final class TemperatureOverlay {
 			}
 		}
 
-		return best == null ? null : middle.add(best.getStepX() * 0.56, best.getStepY() * (best == Direction.UP ? 0.68 : 0.62), best.getStepZ() * 0.56);
+		return best == null ? null : middle.add(best.getStepX() * 0.68, best.getStepY() * (best == Direction.UP ? 0.68 : 0.62), best.getStepZ() * 0.68);
 	}
 
 	private static void label(float celsius, Vec3 at, float scale, int alpha) {

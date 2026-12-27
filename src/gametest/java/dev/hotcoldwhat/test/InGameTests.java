@@ -18,11 +18,20 @@ public class InGameTests implements FabricClientGameTest {
 		scenarios.put("freeze", PlayerScenarios::freeze);
 		scenarios.put("shelter", PlayerScenarios::shelter);
 		scenarios.put("glide", PlayerScenarios::glide);
+		scenarios.put("sink", PlayerScenarios::sink);
 		scenarios.put("thirst", PlayerScenarios::thirst);
 		scenarios.put("menu", PlayerScenarios::menu);
+		scenarios.put("biomes", ClimateScenarios::biomes);
+		scenarios.put("borders", ClimateScenarios::borders);
+		scenarios.put("seasons", ClimateScenarios::seasons);
+		scenarios.put("glow", GlowScenarios::glow);
+		scenarios.put("glass", GlowScenarios::glass);
 		scenarios.put("items", SystemScenarios::items);
 		scenarios.put("lake", SystemScenarios::lake);
 		scenarios.put("nether", SystemScenarios::nether);
+		scenarios.put("pipe", GuideScenarios::pipe);
+		scenarios.put("recipes", GuideScenarios::recipes);
+		scenarios.put("soar", GuideScenarios::soar);
 		scenarios.put("dedicated", null);
 		String wanted = System.getProperty("hotcoldwhat.scenario", "all");
 		if (!wanted.equals("all") && !scenarios.containsKey(wanted)) {

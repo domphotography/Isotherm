@@ -2,25 +2,41 @@ package dev.hotcoldwhat.world;
 
 import dev.hotcoldwhat.Balance;
 import dev.hotcoldwhat.HotColdWhat;
+import dev.hotcoldwhat.ModRules;
 import dev.hotcoldwhat.sim.HeatGrid;
 import dev.hotcoldwhat.sim.HeatSection;
+import it.unimi.dsi.fastutil.bytes.ByteArrayList;
+import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.shorts.ShortArrayList;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.jspecify.annotations.Nullable;
 
@@ -30,6 +46,9 @@ public final class WorldHeat implements HeatGrid.Terrain {
 	private static final int TICKS_PER_STEP = 4;
 	private static final int DISCOVERY_INTERVAL = 10;
 	private static final int REFRESH_INTERVAL = 600;
+	private static final int WATCH_INTERVAL = 10;
+	/** Seconds of melting undone per second. */
+	private static final float FORGETTING = 0.5F;
 	private static final int PLUME_SEARCH_DEPTH = 40;
 
 	private final ServerLevel level;
@@ -37,8 +56,15 @@ public final class WorldHeat implements HeatGrid.Terrain {
 	private Materials materials;
 	private Ambient ambient;
 	private HeatGrid grid;
+	private float lowestMelting;
 	/** Sections already searched for heat sources. */
 	private final LongOpenHashSet scanned = new LongOpenHashSet();
+	/** Exposed glowing blocks per section, for the clients. */
+	private final Long2ObjectOpenHashMap<Glow> glow = new Long2ObjectOpenHashMap<>();
+	/** Seconds of being hot enough collected by blocks that can melt, by section and block index. */
+	private final Map<HeatSection, Int2FloatOpenHashMap> melting = new IdentityHashMap<>();
+	/** Sections with sources that have yet to be adjusted to the climate. */
+	private final ArrayDeque<HeatSection> toRefresh = new ArrayDeque<>();
 	private int ticks;
 	private int stepAge = TICKS_PER_STEP;
 	private boolean discovering;
@@ -56,6 +82,14 @@ public final class WorldHeat implements HeatGrid.Terrain {
 		this.materials = new Materials(this.balance);
 		this.ambient = new Ambient(this.level, this.balance);
 		this.grid = new HeatGrid(this, this.materials.table);
+		this.lowestMelting = Float.MAX_VALUE;
+		for (Balance.MeltingRule rule : this.balance.melting) {
+			this.lowestMelting = Math.min(this.lowestMelting, rule.temperature());
+		}
+
+		this.glow.clear();
+		this.melting.clear();
+		this.toRefresh.clear();
 	}
 
 	public static void init() {
@@ -64,6 +98,10 @@ public final class WorldHeat implements HeatGrid.Terrain {
 		ServerTickEvents.END_LEVEL_TICK.register(level -> of(level).tick());
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> of(level).chunkLoaded(chunk));
 		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> of(level).chunkUnloaded(chunk));
+		for (GameRule<?> rule : List.of(ModRules.SEASONS, ModRules.SEASON_LENGTH)) {
+			GameRuleEvents.changeCallback(rule).register((value, server) -> server.getAllLevels().forEach(level -> of(level).refreshSoon()));
+		}
+
 		ServerLevelEvents.UNLOAD.register((server, level) -> LEVELS.remove(level));
 	}
 
@@ -267,8 +305,14 @@ public final class WorldHeat implements HeatGrid.Terrain {
 			}
 
 			if (this.ticks % REFRESH_INTERVAL == REFRESH_INTERVAL - 1) {
-				this.refreshSources();
+				this.refreshSoon();
 			}
+
+			while (!this.toRefresh.isEmpty() && System.nanoTime() - start < this.balance.budgetNanos / 2) {
+				this.refresh(this.toRefresh.poll());
+			}
+
+			this.watchHotBlocks();
 
 			if (this.ticks % 100 == 50) {
 				this.markUnsaved();
@@ -328,12 +372,17 @@ public final class WorldHeat implements HeatGrid.Terrain {
 	}
 
 	/** Follows the climate: a source's deviation changes with day and night even though its temperature does not. */
-	private void refreshSources() {
+	public void refreshSoon() {
 		this.scanned.clear();
-		for (HeatSection s : List.copyOf(this.grid.sections())) {
+		this.toRefresh.clear();
+		this.toRefresh.addAll(this.grid.sections());
+	}
+
+	private void refresh(HeatSection s) {
+		if (this.grid.get(s.x, s.y, s.z) == s) {
 			LevelChunk chunk = s.hasSources && s.isInRange() ? this.level.getChunkSource().getChunkNow(s.x, s.z) : null;
 			if (chunk == null) {
-				continue;
+				return;
 			}
 
 			boolean any = false;
@@ -358,6 +407,127 @@ public final class WorldHeat implements HeatGrid.Terrain {
 				this.grid.wake(s);
 			}
 		}
+	}
+
+	/** What clients need to draw glowing blocks: block indices and a brightness from 1 to 63 for each. */
+	public record Glow(short[] blocks, byte[] brightness) {
+	}
+
+	public Long2ObjectMap<Glow> glow() {
+		return this.glow;
+	}
+
+	/** Looks after glowing and melting blocks. Every section gets its turn twice a second. */
+	private void watchHotBlocks() {
+		List<BlockPos> done = null;
+		for (HeatSection s : this.grid.sections()) {
+			if (s.isInRange() && Math.floorMod(s.x * 3 + s.y * 5 + s.z * 7 + this.ticks, WATCH_INTERVAL) == 0) {
+				done = this.watch(s, done);
+			}
+		}
+
+		if (done != null) {
+			for (BlockPos pos : done) {
+				this.melt(pos);
+			}
+		}
+	}
+
+	private @Nullable List<BlockPos> watch(HeatSection s, @Nullable List<BlockPos> done) {
+		Balance.Glow rule = this.balance.glow;
+		Int2FloatOpenHashMap progress = this.melting.get(s);
+		ShortArrayList blocks = null;
+		ByteArrayList brightness = null;
+		// No climate is hotter than 60 degrees, which rules out nearly all blocks without looking at their climate.
+		float interesting = Math.min(rule.from(), this.lowestMelting) - 60;
+		for (int i = 0; i < HeatSection.VOLUME; i++) {
+			float deviation = s.get(i);
+			int material = s.material[i] & 0xFF;
+			if (deviation <= interesting || !this.materials.glows[material] && this.materials.melting[material] < 0) {
+				continue;
+			}
+
+			BlockPos pos = position(s, i);
+			float temperature = deviation + this.ambient(pos);
+			if (this.materials.glows[material] && temperature >= rule.from() && this.exposed(s, i)) {
+				if (blocks == null) {
+					blocks = new ShortArrayList();
+					brightness = new ByteArrayList();
+				}
+
+				blocks.add((short) i);
+				brightness.add((byte) Math.clamp(1 + Math.round(62 * (temperature - rule.from()) / (rule.full() - rule.from())), 1, 63));
+			}
+
+			int melts = this.materials.melting[material];
+			if (melts >= 0 && temperature >= this.balance.melting.get(melts).temperature()) {
+				Balance.MeltingRule m = this.balance.melting.get(melts);
+				if (progress == null) {
+					this.melting.put(s, progress = new Int2FloatOpenHashMap());
+				}
+
+				// What is subtracted here is what every block in the list loses below.
+				float rate = (float) Math.pow(2, (temperature - m.temperature()) / m.twiceAsFastPer());
+				if (progress.addTo(i, (rate + FORGETTING) * WATCH_INTERVAL / 20F) > m.seconds()) {
+					done = done == null ? new ArrayList<>() : done;
+					done.add(pos);
+				}
+			}
+		}
+
+		if (progress != null) {
+			progress.replaceAll((i, seconds) -> seconds - FORGETTING * WATCH_INTERVAL / 20F);
+			progress.values().removeIf(seconds -> seconds <= 0);
+			if (progress.isEmpty()) {
+				this.melting.remove(s);
+			}
+		}
+
+		long key = SectionPos.asLong(s.x, s.y, s.z);
+		if (blocks == null) {
+			this.glow.remove(key);
+		} else {
+			Glow old = this.glow.get(key);
+			Glow now = new Glow(blocks.toShortArray(), brightness.toByteArray());
+			if (old == null || !Arrays.equals(old.blocks, now.blocks) || !Arrays.equals(old.brightness, now.brightness)) {
+				this.glow.put(key, now);
+			}
+		}
+
+		return done;
+	}
+
+	/** Whether a block touches air, as far as its own section can tell. */
+	private boolean exposed(HeatSection s, int i) {
+		int x = i & 15;
+		int y = i >> 8;
+		int z = i >> 4 & 15;
+		return x == 0 || x == 15 || y == 0 || y == 15 || z == 0 || z == 15 || this.materials.table.isAirlike(s.material[i - 1])
+				|| this.materials.table.isAirlike(s.material[i + 1]) || this.materials.table.isAirlike(s.material[i - 16])
+				|| this.materials.table.isAirlike(s.material[i + 16]) || this.materials.table.isAirlike(s.material[i - 256])
+				|| this.materials.table.isAirlike(s.material[i + 256]);
+	}
+
+	private void melt(BlockPos pos) {
+		int rule = this.materials.melting[this.materials.get(this.level.getBlockState(pos)).index() & 0xFF];
+		HeatSection s = this.grid.get(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()), SectionPos.blockToSectionCoord(pos.getZ()));
+		Int2FloatOpenHashMap progress = s == null ? null : this.melting.get(s);
+		if (progress != null) {
+			progress.remove(HeatSection.index(pos.getX(), pos.getY(), pos.getZ()));
+		}
+
+		if (rule >= 0) {
+			Block to = BuiltInRegistries.BLOCK.getValue(Identifier.parse(this.balance.melting.get(rule).to()));
+			this.level.setBlockAndUpdate(pos, to.defaultBlockState());
+			this.level.playSound(null, pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.3F, 1.6F);
+		}
+	}
+
+	/** Progress of a block that is melting, in seconds. */
+	public float meltingProgress(BlockPos pos) {
+		HeatSection s = this.grid.get(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()), SectionPos.blockToSectionCoord(pos.getZ()));
+		Int2FloatOpenHashMap progress = s == null ? null : this.melting.get(s);
+		return progress == null ? 0 : progress.get(HeatSection.index(pos.getX(), pos.getY(), pos.getZ()));
 	}
 
 	private float sourceDeviation(Materials.Info info, BlockPos pos) {
@@ -486,6 +656,8 @@ public final class WorldHeat implements HeatGrid.Terrain {
 
 	@Override
 	public void removed(HeatSection section) {
+		this.glow.remove(SectionPos.asLong(section.x, section.y, section.z));
+		this.melting.remove(section);
 		if (!this.unloading) {
 			LevelChunk chunk = this.level.getChunkSource().getChunkNow(section.x, section.z);
 			ChunkHeat heat = chunk == null ? null : chunk.getAttached(ChunkHeat.TYPE);

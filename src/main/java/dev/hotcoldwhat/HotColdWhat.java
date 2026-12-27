@@ -3,6 +3,7 @@ package dev.hotcoldwhat;
 import dev.hotcoldwhat.block.ModContent;
 import dev.hotcoldwhat.net.ModNetworking;
 import dev.hotcoldwhat.player.PlayerClimate;
+import dev.hotcoldwhat.world.Seasons;
 import dev.hotcoldwhat.world.WorldHeat;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -26,6 +27,7 @@ public class HotColdWhat implements ModInitializer {
 		ModContent.init();
 		ModNetworking.init();
 		WorldHeat.init();
+		Seasons.init();
 		PlayerClimate.init();
 		ServerLifecycleEvents.SERVER_STARTING.register(HotColdWhat::loadBalance);
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {

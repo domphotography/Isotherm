@@ -164,7 +164,9 @@ final class SystemScenarios {
 			float above = context.computeOnClient(c -> TemperatureOverlay.at(fire.above()));
 			float truth = server.computeOnServer(s -> WorldHeat.of(connection.getServerLevel()).temperature(fire.above()));
 			log("dedicated server: air above the campfire is " + f(truth) + ", the client shows " + f(above));
-			check(above > 25 && Math.abs(above - truth) < 3, "the overlay works on a dedicated server");
+			float ambient = server.computeOnServer(s -> WorldHeat.of(connection.getServerLevel()).ambient(fire.above()));
+			check(above > ambient + 5 && Math.abs(above - truth) < 3, "the overlay works on a dedicated server");
+			check(context.computeOnClient(c -> ClientStatus.rule(3) && ClientStatus.seasonLength == 8 && ClientStatus.year < 1), "so does the season, spring");
 			check(!context.computeOnClient(c -> ClientStatus.mayChangeRules), "an ordinary player may not change the rules");
 			context.runOnClient(c -> ClientPlayNetworking.send(new Payloads.SetRule(0, false)));
 			context.waitTicks(10);

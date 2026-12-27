@@ -6,7 +6,10 @@ import dev.hotcoldwhat.HotColdWhat;
 import dev.hotcoldwhat.ModRules;
 import dev.hotcoldwhat.net.ModNetworking;
 import dev.hotcoldwhat.net.Payloads;
+import dev.hotcoldwhat.world.Seasons;
 import dev.hotcoldwhat.world.WorldHeat;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -14,6 +17,7 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -40,6 +44,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** What the climate does to one player. Lives on the server; the client is told the result. */
 public final class PlayerClimate {
@@ -47,6 +52,9 @@ public final class PlayerClimate {
 	public static final ResourceKey<DamageType> DEHYDRATION = ResourceKey.create(Registries.DAMAGE_TYPE, HotColdWhat.id("dehydration"));
 	public static final int MAX_THIRST = 20;
 	private static final int SAMPLE_INTERVAL = 4;
+	/** In chunk sections. */
+	private static final int GLOW_RANGE = 5;
+	private static final int MAX_GLOW_UPDATES = 32;
 
 	/** Not copied on death, so everyone respawns refreshed. */
 	private static final AttachmentType<Float> THIRST = AttachmentRegistry.create(
@@ -59,6 +67,9 @@ public final class PlayerClimate {
 	private float updraft;
 	private float frostCarry;
 	private boolean freezing;
+	/** What this client has been told about glowing blocks, by section. */
+	private final Long2ObjectOpenHashMap<WorldHeat.Glow> glowSent = new Long2ObjectOpenHashMap<>();
+	private @Nullable ServerLevel glowLevel;
 
 	public static void init() {
 		ServerTickEvents.END_LEVEL_TICK.register(level -> level.players().forEach(p -> of(p).tick(p, level)));
@@ -104,6 +115,10 @@ public final class PlayerClimate {
 			this.sample(player, level);
 			this.sendStatus(player);
 			ModNetworking.sendInfrared(player);
+		}
+
+		if (time % 10 == 5) {
+			this.sendGlow(player, level);
 		}
 
 		if (this.overlayRadius > 0 && time % 10 == 0) {
@@ -274,11 +289,50 @@ public final class PlayerClimate {
 		return true;
 	}
 
+	private void sendGlow(ServerPlayer player, ServerLevel level) {
+		if (!ServerPlayNetworking.canSend(player, Payloads.Glow.TYPE)) {
+			return;
+		}
+
+		if (this.glowLevel != level) {
+			// The client forgets everything when it changes levels.
+			this.glowSent.clear();
+			this.glowLevel = level;
+		}
+
+		Long2ObjectMap<WorldHeat.Glow> glow = WorldHeat.of(level).glow();
+		SectionPos here = SectionPos.of(player);
+		this.glowSent.keySet().removeIf((long section) -> {
+			boolean gone = !glow.containsKey(section) || !inGlowRange(here, section);
+			if (gone) {
+				ServerPlayNetworking.send(player, new Payloads.Glow(section, new short[0], new byte[0]));
+			}
+
+			return gone;
+		});
+		int budget = MAX_GLOW_UPDATES;
+		for (Long2ObjectMap.Entry<WorldHeat.Glow> e : glow.long2ObjectEntrySet()) {
+			if (this.glowSent.get(e.getLongKey()) != e.getValue() && inGlowRange(here, e.getLongKey())) {
+				this.glowSent.put(e.getLongKey(), e.getValue());
+				ServerPlayNetworking.send(player, new Payloads.Glow(e.getLongKey(), e.getValue().blocks(), e.getValue().brightness()));
+				if (--budget == 0) {
+					return;
+				}
+			}
+		}
+	}
+
+	private static boolean inGlowRange(SectionPos here, long section) {
+		return Math.abs(SectionPos.x(section) - here.x()) <= GLOW_RANGE && Math.abs(SectionPos.y(section) - here.y()) <= GLOW_RANGE
+				&& Math.abs(SectionPos.z(section) - here.z()) <= GLOW_RANGE;
+	}
+
 	public void sendStatus(ServerPlayer player) {
 		if (!ServerPlayNetworking.canSend(player, Payloads.Status.TYPE)) {
 			return;
 		}
 
+		boolean maySprint = !ModRules.on(player.level(), ModRules.THIRST) || Math.ceil(thirst(player)) > Balance.get().thirst.noSprintAt();
 		int rules = 0;
 		for (int i = 0; i < ModRules.ALL.size(); i++) {
 			if (ModRules.on(player.level(), ModRules.ALL.get(i))) {
@@ -286,6 +340,8 @@ public final class PlayerClimate {
 			}
 		}
 
-		ServerPlayNetworking.send(player, new Payloads.Status((int) Math.ceil(thirst(player)), this.updraft, rules, ModNetworking.mayChangeRules(player)));
+		ServerPlayNetworking.send(player, new Payloads.Status((int) Math.ceil(thirst(player)), maySprint, this.updraft,
+				Balance.get().thermals.grip(), rules, Seasons.length(player.level().getServer()),
+				Seasons.year(player.level().getServer()), ModNetworking.mayChangeRules(player)));
 	}
 }

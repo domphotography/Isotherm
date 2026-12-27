@@ -24,9 +24,18 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(Payloads.Infrared.TYPE, Payloads.Infrared.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Payloads.Overlay.TYPE, Payloads.Overlay.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Payloads.OverlayRequest.TYPE, Payloads.OverlayRequest.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Payloads.Glow.TYPE, Payloads.Glow.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Payloads.SetSeasonLength.TYPE, Payloads.SetSeasonLength.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Payloads.SetRule.TYPE, Payloads.SetRule.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Payloads.OverlayRequest.TYPE, (payload, context) ->
 				PlayerClimate.of(context.player()).overlayRadius = Math.clamp(payload.radius(), 0, Payloads.OverlayRequest.MAX_RADIUS));
+		ServerPlayNetworking.registerGlobalReceiver(Payloads.SetSeasonLength.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			if (mayChangeRules(player)) {
+				player.level().getGameRules().set(ModRules.SEASON_LENGTH, Math.clamp(payload.days(), 1, 1000), context.server());
+				PlayerClimate.of(player).sendStatus(player);
+			}
+		});
 		ServerPlayNetworking.registerGlobalReceiver(Payloads.SetRule.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			if (mayChangeRules(player) && payload.rule() >= 0 && payload.rule() < ModRules.ALL.size()) {

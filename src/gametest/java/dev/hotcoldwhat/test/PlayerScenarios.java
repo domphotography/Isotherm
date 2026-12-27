@@ -106,7 +106,7 @@ final class PlayerScenarios {
 		check(g.server(p -> p.getTicksFrozen()) < bareFrost / 2, "leather slows freezing a lot");
 	}
 
-	private static float glideOnce(Game g, String what) {
+	static float glideOnce(Game g, String what) {
 		g.command("gamemode survival @p");
 		g.command("item replace entity @p armor.chest with elytra");
 		g.command("fill 0 %d -35 1 %d -34 glass", Y + 14, Y + 14);
@@ -142,7 +142,7 @@ final class PlayerScenarios {
 				line.append(" z").append(Math.round(p[1])).append('=').append(f(y));
 			}
 
-			if (!pictured && what.contains("lava") && p[1] > -6) {
+			if (!pictured && what.contains("lava") && p[1] > -9) {
 				pictured = true;
 				g.shot("thermal");
 			}
@@ -168,6 +168,58 @@ final class PlayerScenarios {
 		g.ticks(5);
 		float off = glideOnce(g, "over lava with thermals off");
 		check(Math.abs(off - plain) < 1.5, "no lift with thermals switched off");
+	}
+
+	/** Cold air lies low over ice in a warm place and pushes a glider down. */
+	static void sink(Game g) {
+		g.command("gamerule fall_damage false");
+		g.command("time set 8000");
+		g.biome("desert");
+		float[] depth = new float[2];
+		for (int run = 0; run < 2; run++) {
+			if (run == 1) {
+				g.command("gamemode creative @p");
+				g.stand(0.5, Y + 6, 0.5, 0, 0);
+				g.command("fill -8 %d -8 8 %d 8 blue_ice", Y - 1, Y - 1);
+				g.command("fill -8 %d -8 8 %d 8 blue_ice", Y + 9, Y + 9);
+				g.settle(60);
+				log("over the ice: " + f(g.temp(0, Y, 0)) + " at 1, " + f(g.temp(0, Y + 3, 0)) + " at 4, " + f(g.temp(0, Y + 7, 0)) + " at 8 blocks, desert "
+						+ f(g.heat(h -> h.ambient(new net.minecraft.core.BlockPos(0, Y, 0)))));
+			}
+
+			g.command("gamemode survival @p");
+			g.command("item replace entity @p armor.chest with elytra");
+			// Touch the ground first: starting while still gliding would stop the glide instead.
+			g.stand(0.5, Y, -12.5, 0, 0);
+			g.ticks(10);
+			g.command("tp @p 0.5 %d -10 0 0", Y + 7);
+			g.ticks(4);
+			g.context.runOnClient(c -> {
+				c.player.setDeltaMovement(0, 0, 0.8);
+				c.player.startFallFlying();
+				c.player.connection.send(new ServerboundPlayerCommandPacket(c.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+			});
+			float strongest = 0;
+			boolean gliding = true;
+			double y = 0;
+			for (int t = 0; t < 40; t++) {
+				g.ticks(1);
+				double[] p = g.context.computeOnClient(c -> new double[]{c.player.getY() - Y, c.player.getZ(), ClientStatus.updraft, c.player.isFallFlying() ? 1 : 0});
+				gliding &= p[3] > 0 || t < 2;
+				strongest = Math.min(strongest, (float) p[2]);
+				y = p[0];
+				if (p[1] > 8) {
+					break;
+				}
+			}
+
+			check(gliding, "gliding all the way");
+			check(run == 0 || strongest < -0.1F, "there is a downdraft over the ice");
+			depth[run] = (float) y;
+			log((run == 0 ? "over sand" : "over ice") + ": height at the far side " + f(y) + ", strongest downdraft " + strongest);
+		}
+
+		check(depth[1] < depth[0] - 0.5, "cold air pushes the glider down");
 	}
 
 	static void thirst(Game g) {
@@ -210,6 +262,24 @@ final class PlayerScenarios {
 		float block = g.server(PlayerClimate::thirst);
 		check(block > bottle + 1, "drinking from a water block: " + f(bottle) + " -> " + f(block));
 
+		// Sprinting, checked on the client, which decides about it.
+		for (int points : new int[]{7, 6}) {
+			g.server(p -> {
+				PlayerClimate.setThirst(p, points - 0.01F);
+				return null;
+			});
+			g.command("setblock 0 %d 1 stone", Y - 1);
+			g.stand(0.5, Y, 0.5, 180, 0);
+			g.ticks(8);
+			g.context.getInput().holdKey(o -> o.keyUp);
+			g.context.getInput().holdKey(o -> o.keySprint);
+			g.ticks(8);
+			boolean sprints = g.context.computeOnClient(c -> c.player.isSprinting());
+			g.context.getInput().releaseKey(o -> o.keySprint);
+			g.context.getInput().releaseKey(o -> o.keyUp);
+			check(sprints == (points == 7), "with " + points + " thirst points, sprinting: " + sprints);
+		}
+
 		g.server(p -> {
 			PlayerClimate.setThirst(p, 0);
 			return null;
@@ -230,25 +300,36 @@ final class PlayerScenarios {
 		g.context.getInput().pressKey(HotColdWhatClient.SETTINGS_KEY);
 		g.context.waitForScreen(SettingsScreen.class);
 		g.ticks(5);
-		g.shot("settings");
-		boolean before = ClientSettings.overlay;
+		boolean overlayBefore = ClientSettings.overlay;
 		g.context.clickScreenButton("hotcoldwhat.settings.overlay");
-		check(ClientSettings.overlay != before, "the overlay button works");
+		check(ClientSettings.overlay != overlayBefore, "the overlay button works");
 		g.context.clickScreenButton("hotcoldwhat.settings.overlay");
 		g.context.clickScreenButton("hotcoldwhat.settings.unit");
 		check(ClientSettings.fahrenheit, "the unit button works");
 		g.context.clickScreenButton("hotcoldwhat.settings.unit");
-		String[] buttons = {"thirst", "damage", "thermals"};
-		for (int i = 0; i < 3; i++) {
+		String[] buttons = {"thirst", "damage", "thermals", "seasons"};
+		for (int i = 0; i < buttons.length; i++) {
 			int rule = i;
 			g.context.clickScreenButton("hotcoldwhat.settings." + buttons[i]);
 			g.ticks(5);
-			check(!g.server(p -> p.level().getGameRules().get(ModRules.ALL.get(rule))), buttons[i] + " switched off on the server");
+			boolean before = i != 3; // the tests start with seasons off
+			check(g.server(p -> p.level().getGameRules().get(ModRules.ALL.get(rule))) != before, buttons[i] + " toggled on the server");
 			g.context.clickScreenButton("hotcoldwhat.settings." + buttons[i]);
 			g.ticks(5);
-			check(g.server(p -> p.level().getGameRules().get(ModRules.ALL.get(rule))), buttons[i] + " switched on again");
+			check(g.server(p -> p.level().getGameRules().get(ModRules.ALL.get(rule))) == before, buttons[i] + " toggled back");
 		}
 
+		g.context.clickScreenButton("hotcoldwhat.settings.season_length");
+		g.ticks(5);
+		check(g.server(p -> p.level().getGameRules().get(ModRules.SEASON_LENGTH)) == 10, "season length 8 -> 10 days on the server");
+		g.command("gamerule hotcoldwhat:season_length 8");
+		g.command("gamerule hotcoldwhat:seasons true");
+		g.context.clickScreenButton("gui.done");
+		g.ticks(10);
+		g.context.getInput().pressKey(HotColdWhatClient.SETTINGS_KEY);
+		g.context.waitForScreen(SettingsScreen.class);
+		g.ticks(5);
+		g.shot("settings");
 		g.context.clickScreenButton("gui.done");
 		g.context.getInput().pressKey(HotColdWhatClient.OVERLAY_KEY);
 		g.ticks(2);

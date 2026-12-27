@@ -37,6 +37,10 @@ for py in range(16):                       # py 0 = top of the texture, i.e. blo
         else: row += "p"
     rows.append(row)
 art("block/mercury_thermometer", {"w": "7a5a34", "f": "8f6b3f", "p": "ece6d4", "g": "b9c4c9", "k": "3a3a40"}, "\n".join(rows))
+# Light of glowing blocks: nearly white, slightly uneven; colour and strength are added by the renderer.
+import random
+random.seed(4)
+png(A + "textures/misc/glow.png", [[(255, 255, 255, random.choice((205, 220, 235, 255))) for _ in range(16)] for _ in range(16)])
 art("block/mercury", {"a": "c8202a", "b": "e8505a"}, "ab\nab")
 
 art("block/digital_thermometer", {"c": "d8dcdf", "d": "a9b0b5", "s": "10201a", "t": "183026", "r": "c84040"}, """
@@ -130,6 +134,19 @@ write(A + "lang/en_us.json", {
     "gamerule.hotcoldwhat.thirst": "Hot Cold What: thirst",
     "gamerule.hotcoldwhat.temperature_damage": "Hot Cold What: temperature damage",
     "gamerule.hotcoldwhat.thermals": "Hot Cold What: thermals",
+    "gamerule.hotcoldwhat.seasons": "Hot Cold What: seasons",
+    "gamerule.hotcoldwhat.season_length": "Hot Cold What: days per season",
+    "hotcoldwhat.season.0": "Spring",
+    "hotcoldwhat.season.1": "Summer",
+    "hotcoldwhat.season.2": "Autumn",
+    "hotcoldwhat.season.3": "Winter",
+    "hotcoldwhat.settings.season.now": "It is %s, day %s of %s",
+    "hotcoldwhat.settings.season.off": "Seasons are off",
+    "hotcoldwhat.settings.seasons": "Seasons",
+    "hotcoldwhat.settings.seasons.tooltip": "Summers are warmer and winters colder. Only the temperature changes, not the look of the world.",
+    "hotcoldwhat.settings.season_length": "Season length",
+    "hotcoldwhat.settings.season_length.value": "%s days",
+    "hotcoldwhat.settings.season_length.tooltip": "In-game days per season. A change keeps your place in the current season.",
     "key.category.hotcoldwhat.keys": "Hot Cold What",
     "key.hotcoldwhat.settings": "Open settings",
     "key.hotcoldwhat.overlay": "Show or hide block temperatures",

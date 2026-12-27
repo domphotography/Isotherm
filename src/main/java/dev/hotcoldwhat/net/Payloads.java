@@ -20,12 +20,16 @@ public final class Payloads {
 	 *
 	 * @param thirst  0 (parched) to 20
 	 * @param updraft vertical speed of the air around the player in blocks per tick; 0 if thermals are off
+	 * @param grip    how quickly a glider takes on that speed
 	 * @param rules   bit n is rule n of ModRules.ALL
+	 * @param year    0 to 4; the whole part is the season, starting with spring
 	 */
-	public record Status(int thirst, float updraft, int rules, boolean mayChangeRules) implements CustomPacketPayload {
+	public record Status(int thirst, boolean maySprint, float updraft, float grip, int rules, int seasonLength, float year, boolean mayChangeRules) implements CustomPacketPayload {
 		public static final Type<Status> TYPE = Payloads.type("status");
 		public static final StreamCodec<RegistryFriendlyByteBuf, Status> CODEC = StreamCodec.composite(
-				ByteBufCodecs.VAR_INT, Status::thirst, ByteBufCodecs.FLOAT, Status::updraft, ByteBufCodecs.VAR_INT, Status::rules, ByteBufCodecs.BOOL,
+				ByteBufCodecs.VAR_INT, Status::thirst, ByteBufCodecs.BOOL, Status::maySprint, ByteBufCodecs.FLOAT, Status::updraft,
+				ByteBufCodecs.FLOAT, Status::grip, ByteBufCodecs.VAR_INT, Status::rules,
+				ByteBufCodecs.VAR_INT, Status::seasonLength, ByteBufCodecs.FLOAT, Status::year, ByteBufCodecs.BOOL,
 				Status::mayChangeRules, Status::new
 		);
 
@@ -88,6 +92,51 @@ public final class Payloads {
 
 		@Override
 		public Type<Overlay> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server to client: the glowing blocks of one chunk section, replacing what was known about it. */
+	public record Glow(long section, short[] blocks, byte[] brightness) implements CustomPacketPayload {
+		public static final Type<Glow> TYPE = Payloads.type("glow");
+		public static final StreamCodec<RegistryFriendlyByteBuf, Glow> CODEC = StreamCodec.of(Glow::write, Glow::read);
+
+		private static void write(RegistryFriendlyByteBuf buf, Glow g) {
+			buf.writeLong(g.section);
+			buf.writeVarInt(g.blocks.length);
+			for (int i = 0; i < g.blocks.length; i++) {
+				buf.writeShort(g.blocks[i]);
+				buf.writeByte(g.brightness[i]);
+			}
+		}
+
+		private static Glow read(RegistryFriendlyByteBuf buf) {
+			long section = buf.readLong();
+			int count = Math.clamp(buf.readVarInt(), 0, 4096);
+			short[] blocks = new short[count];
+			byte[] brightness = new byte[count];
+			for (int i = 0; i < count; i++) {
+				blocks[i] = buf.readShort();
+				brightness[i] = buf.readByte();
+			}
+
+			return new Glow(section, blocks, brightness);
+		}
+
+		@Override
+		public Type<Glow> type() {
+			return TYPE;
+		}
+	}
+
+	/** Client to server: days per season. */
+	public record SetSeasonLength(int days) implements CustomPacketPayload {
+		public static final Type<SetSeasonLength> TYPE = Payloads.type("set_season_length");
+		public static final StreamCodec<RegistryFriendlyByteBuf, SetSeasonLength> CODEC =
+				StreamCodec.composite(ByteBufCodecs.VAR_INT, SetSeasonLength::days, SetSeasonLength::new);
+
+		@Override
+		public Type<SetSeasonLength> type() {
 			return TYPE;
 		}
 	}

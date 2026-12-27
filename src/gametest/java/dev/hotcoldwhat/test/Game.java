@@ -37,6 +37,8 @@ final class Game implements AutoCloseable {
 		this.world.getConnection().waitForChunksRender();
 		this.command("time set noon");
 		this.command("gamerule send_command_feedback false");
+		// Only the season tests want the climate to move.
+		this.command("gamerule hotcoldwhat:seasons false");
 	}
 
 	static void log(String text) {
@@ -153,6 +155,7 @@ final class Game implements AutoCloseable {
 			}
 		}
 
+		this.settleExactly(100); // the mod remembers biomes for this long
 		this.ticks(5);
 	}
 

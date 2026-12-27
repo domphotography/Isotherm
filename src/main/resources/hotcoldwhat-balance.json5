@@ -33,29 +33,94 @@
   },
 
   "ambient": {
-    // Biome temperature (Minecraft's own number, first) to degrees at noon in clear weather (second).
-    "biomeCurve": [[-0.7, -22], [0.0, -5], [0.15, 0], [0.3, 7], [0.5, 12], [0.8, 19], [0.95, 26], [1.2, 30], [2.0, 38]],
-    "nightDrop": 7.0,           // how much colder the coldest hour is
-    "nightDropDry": 24.0,       // the same in biomes without rain, such as deserts
+    // Every biome: [warmest hour of the day, coldest hour of the night, seasonal swing up and down]
+    "biomes": {
+      "minecraft:plains": [19, 10, 10],
+      "minecraft:sunflower_plains": [21, 12, 10],
+      "minecraft:meadow": [14, 5, 10],
+      "minecraft:cherry_grove": [15.5, 7.5, 10],
+      "minecraft:mushroom_fields": [16.5, 13, 4],
+      "minecraft:forest": [18, 11.5, 9.5],
+      "minecraft:flower_forest": [19.5, 12.5, 9.5],
+      "minecraft:birch_forest": [17, 10.5, 10],
+      "minecraft:old_growth_birch_forest": [16, 11, 9.5],
+      "minecraft:dappled_forest": [17.5, 10, 11],
+      "minecraft:dark_forest": [15, 11.5, 8],
+      "minecraft:pale_garden": [11, 7, 8],
+      "minecraft:taiga": [9, 2, 12],
+      "minecraft:old_growth_pine_taiga": [10, 4, 11],
+      "minecraft:old_growth_spruce_taiga": [8, 2.5, 11],
+      "minecraft:snowy_taiga": [-9, -16, 12],
+      "minecraft:swamp": [22, 16.5, 6],
+      "minecraft:mangrove_swamp": [27, 22, 4],
+      "minecraft:jungle": [29, 24, 2],
+      "minecraft:sparse_jungle": [30, 22.5, 2.5],
+      "minecraft:bamboo_jungle": [28, 23, 2],
+      "minecraft:savanna": [31, 17, 4],
+      "minecraft:savanna_plateau": [29.5, 14, 4.5],
+      "minecraft:windswept_savanna": [28.5, 12, 5],
+      "minecraft:desert": [40, 9, 4],
+      "minecraft:badlands": [37, 13, 4.5],
+      "minecraft:eroded_badlands": [38.5, 11, 4.5],
+      "minecraft:wooded_badlands": [33, 13.5, 5],
+      "minecraft:windswept_hills": [7.5, 1, 10],
+      "minecraft:windswept_gravelly_hills": [7, -0.5, 10],
+      "minecraft:windswept_forest": [8.5, 1.5, 10],
+      "minecraft:stony_shore": [11.5, 6, 8],
+      "minecraft:stony_peaks": [12, -1, 9],
+      "minecraft:grove": [-7, -14, 10],
+      "minecraft:snowy_slopes": [-12, -20, 9],
+      "minecraft:jagged_peaks": [-18, -27, 8],
+      "minecraft:frozen_peaks": [-22, -30, 8],
+      "minecraft:snowy_plains": [-5, -14, 11],
+      "minecraft:ice_spikes": [-14, -23, 9],
+      "minecraft:snowy_beach": [-2, -7, 9],
+      "minecraft:frozen_river": [-4, -10, 10],
+      "minecraft:river": [14.5, 9.5, 8],
+      "minecraft:beach": [23, 16, 7],
+      "minecraft:warm_ocean": [26, 23.5, 3],
+      "minecraft:lukewarm_ocean": [22.5, 20, 4],
+      "minecraft:deep_lukewarm_ocean": [21.5, 19, 4],
+      "minecraft:ocean": [16.8, 14, 5],
+      "minecraft:deep_ocean": [15.8, 13.2, 5],
+      "minecraft:cold_ocean": [6, 3, 5],
+      "minecraft:deep_cold_ocean": [5, 2.2, 5],
+      "minecraft:frozen_ocean": [-6, -11, 8],
+      "minecraft:deep_frozen_ocean": [-8, -13, 8],
+      "minecraft:the_void": [13, 13, 0]
+    },
+    // Biomes without sky: one temperature, day and night, all year
+    "constantBiomes": {
+      "minecraft:dripstone_caves": 13.5,
+      "minecraft:lush_caves": 20.5,
+      "minecraft:deep_dark": 4.5,
+      "minecraft:sulfur_caves": 32,
+      "minecraft:ice_caves": -11,
+      "minecraft:nether_wastes": 42,
+      "minecraft:crimson_forest": 45,
+      "minecraft:warped_forest": 36,
+      "minecraft:soul_sand_valley": 25,
+      "minecraft:basalt_deltas": 50,
+      "minecraft:the_end": 8.2,
+      "minecraft:end_highlands": 6.5,
+      "minecraft:end_midlands": 7.2,
+      "minecraft:end_barrens": 5.2,
+      "minecraft:small_end_islands": 4
+    },
+    // Biomes from other mods: Minecraft's own number (first) to degrees by day (second)
+    "biomeCurve": [[-0.7, -22], [0.0, -5], [0.15, 0], [0.3, 9], [0.5, 14], [0.8, 19], [0.95, 28], [1.2, 30], [2.0, 38]],
+    "otherNightDrop": 8.0,
+    "otherSeasonSwing": 8.0,
     "rainDrop": 4.0,
     "thunderDrop": 6.0,
     "heightFrom": 90,           // above this height it gets colder ...
     "heightDropPerBlock": 0.08,
     "caveFrom": 8,              // blocks below the surface where the weather starts to fade ...
     "caveFull": 24,             // ... and where it no longer matters
-    "caveTemperature": 12.0,
+    "caveTemperature": 12.0,    // deep underground, unless the cave has a biome of its own
     "deepWarmingFrom": 0,       // below this height the rock gets warmer
     "deepWarmingPerBlock": 0.3,
-    "caveBiomes": {             // underground biomes with a climate of their own
-      "minecraft:ice_caves": -12,
-      "minecraft:sulfur_caves": 32,
-      "minecraft:lush_caves": 20,
-      "minecraft:deep_dark": 6
-    },
-    "dimensions": {             // dimensions with one constant temperature
-      "minecraft:the_nether": 42,
-      "minecraft:the_end": 4
-    }
+    "caveBiomeShare": 0.25      // how far ordinary caves lean towards the average of the biome above
   },
 
   // First match wins. "#" is a block tag, "*" matches any text.
@@ -98,6 +163,19 @@
     {"blocks": ["ice", "frosted_ice", "brittle_ice"], "temperature": -4, "power": 0.03, "cold": true},
     {"blocks": ["*packed_ice*"], "temperature": -12, "power": 0.04, "cold": true},
     {"blocks": ["blue_ice", "ice_crystal"], "temperature": -25, "power": 0.05, "cold": true}
+  ],
+
+  // Exposed rock and metal glows from dull red (from) to bright orange (full).
+  "glow": {
+    "blocks": ["#minecraft:mineable/pickaxe"],
+    "from": 170,
+    "full": 900
+  },
+
+  // Blocks that change after being hot for long enough. Time above the temperature adds up, faster the hotter it is
+  // (twice as fast at "twiceAsFastPer" degrees more), and is slowly forgotten when the block is cooler.
+  "melting": [
+    {"blocks": ["sand", "red_sand"], "to": "glass", "temperature": 180, "seconds": 60, "twiceAsFastPer": 100}
   ],
 
   "cold": {

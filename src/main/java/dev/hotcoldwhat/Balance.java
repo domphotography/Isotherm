@@ -31,6 +31,13 @@ public final class Balance {
 	public record SourceRule(List<String> blocks, boolean lit, float temperature, float power, boolean cold) {
 	}
 
+	/** How rock and metal glow. Temperatures in °C. */
+	public record Glow(List<String> blocks, float from, float full) {
+	}
+
+	public record MeltingRule(List<String> blocks, String to, float temperature, float seconds, float twiceAsFastPer) {
+	}
+
 	public final SimParams sim;
 	public final int rangeChunks;
 	public final int rangeSectionsVertical;
@@ -39,6 +46,8 @@ public final class Balance {
 	public final MaterialRule water;
 	public final List<SourceRule> sources = new ArrayList<>();
 	public final Ambient ambient;
+	public final Glow glow;
+	public final List<MeltingRule> melting = new ArrayList<>();
 	public final Cold cold;
 	public final Burn burn;
 	public final Thirst thirst;
@@ -46,9 +55,9 @@ public final class Balance {
 	public final double infraredRange;
 
 	public record Ambient(
-			float[][] biomeCurve, float nightDrop, float nightDropDry, float rainDrop, float thunderDrop, float heightFrom,
+			Map<String, float[]> biomes, Map<String, Float> constantBiomes, float[][] biomeCurve, float otherNightDrop, float otherSeasonSwing, float rainDrop, float thunderDrop, float heightFrom,
 			float heightDropPerBlock, float caveFrom, float caveFull, float caveTemperature, float deepWarmingFrom, float deepWarmingPerBlock,
-			Map<String, Float> caveBiomes, Map<String, Float> dimensions
+			float caveBiomeShare
 	) {
 		public float fromBiome(float biomeTemperature) {
 			float[][] c = this.biomeCurve;
@@ -133,10 +142,15 @@ public final class Balance {
 			curve[i] = new float[]{point.get(0).getAsFloat(), point.get(1).getAsFloat()};
 		}
 
+		Map<String, float[]> biomes = new LinkedHashMap<>();
+		a.getAsJsonObject("biomes").entrySet().forEach(e -> {
+			JsonArray v = e.getValue().getAsJsonArray();
+			biomes.put(e.getKey(), new float[]{v.get(0).getAsFloat(), v.get(1).getAsFloat(), v.get(2).getAsFloat()});
+		});
+
 		this.ambient = new Ambient(
-				curve, f(a, "nightDrop"), f(a, "nightDropDry"), f(a, "rainDrop"), f(a, "thunderDrop"), f(a, "heightFrom"), f(a, "heightDropPerBlock"),
-				f(a, "caveFrom"), f(a, "caveFull"), f(a, "caveTemperature"), f(a, "deepWarmingFrom"), f(a, "deepWarmingPerBlock"), map(a, "caveBiomes"),
-				map(a, "dimensions")
+				biomes, map(a, "constantBiomes"), curve, f(a, "otherNightDrop"), f(a, "otherSeasonSwing"), f(a, "rainDrop"), f(a, "thunderDrop"), f(a, "heightFrom"), f(a, "heightDropPerBlock"),
+				f(a, "caveFrom"), f(a, "caveFull"), f(a, "caveTemperature"), f(a, "deepWarmingFrom"), f(a, "deepWarmingPerBlock"), f(a, "caveBiomeShare")
 		);
 
 		for (JsonElement e : root.getAsJsonArray("materials")) {
@@ -149,6 +163,13 @@ public final class Balance {
 			this.sources.add(new SourceRule(
 					strings(o), o.has("lit") && o.get("lit").getAsBoolean(), f(o, "temperature"), f(o, "power"), o.has("cold") && o.get("cold").getAsBoolean()
 			));
+		}
+
+		JsonObject g = root.getAsJsonObject("glow");
+		this.glow = new Glow(strings(g), f(g, "from"), f(g, "full"));
+		for (JsonElement e : root.getAsJsonArray("melting")) {
+			JsonObject o = e.getAsJsonObject();
+			this.melting.add(new MeltingRule(strings(o), o.get("to").getAsString(), f(o, "temperature"), f(o, "seconds"), f(o, "twiceAsFastPer")));
 		}
 
 		JsonObject c = root.getAsJsonObject("cold");

@@ -40,15 +40,21 @@ public class HotColdWhatClient implements ClientModInitializer {
 
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.Status.TYPE, (status, context) -> {
 			ClientStatus.thirst = status.thirst();
+			ClientStatus.maySprint = status.maySprint();
+			ClientStatus.grip = status.grip();
 			ClientStatus.updraft = status.updraft();
 			ClientStatus.rules = status.rules();
+			ClientStatus.seasonLength = status.seasonLength();
+			ClientStatus.year = status.year();
 			ClientStatus.mayChangeRules = status.mayChangeRules();
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.Infrared.TYPE, (reading, context) -> ClimateHud.infrared(reading));
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.Overlay.TYPE, (overlay, context) -> TemperatureOverlay.received(overlay));
+		GlowRenderer.init();
 		ClientPlayConnectionEvents.JOIN.register((listener, sender, client) -> {
 			ClientStatus.reset();
 			TemperatureOverlay.reset();
+			GlowRenderer.reset();
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(HotColdWhatClient::tick);

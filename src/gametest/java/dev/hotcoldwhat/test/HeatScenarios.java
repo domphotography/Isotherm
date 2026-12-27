@@ -51,7 +51,7 @@ final class HeatScenarios {
 		g.command("fill -2 %d -1 14 %d 1 stone", Y - 1, Y - 1);
 		g.command("fill 1 %d 0 12 %d 0 copper_block", Y - 1, Y - 1);
 		g.command("setblock 0 %d 0 lava", Y - 1);
-		g.stand(6.5, Y, 4.5, 180, 30);
+		g.stand(4.5, Y, 4.5, 180, 38);
 		g.settle(75);
 		StringBuilder line = new StringBuilder("chain temperatures:");
 		for (int x = 1; x <= 12; x++) {
@@ -80,6 +80,14 @@ final class HeatScenarios {
 			last = lost;
 		}
 
+		g.command("gamemode survival @p");
+		g.command("effect give @p fire_resistance 60");
+		g.stand(1.5, Y, 0.5, 90, 20);
+		g.command("effect give @p instant_health 1 10");
+		g.ticks(2);
+		float before = g.server(p -> p.getHealth());
+		g.seconds(2);
+		check(g.server(p -> p.getHealth()) >= before, "Fire Resistance protects from the hottest copper");
 		check(first > 0, "the copper next to the lava burns");
 		check(last == 0, "the far end does not");
 	}
